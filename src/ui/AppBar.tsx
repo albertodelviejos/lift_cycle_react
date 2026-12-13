@@ -2,11 +2,11 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText } from './AppText';
 import { IconButton } from './IconButton';
+import { PageTitle } from './PageTitle';
 import { useTheme } from './theme';
 
-/** theme.dart's app bar: 72 pt, left-aligned headlineMedium title, back arrow when pushed. */
+/** theme.dart's app bar: 72 pt (taller when a large-text title wraps), left-aligned headlineMedium title, back arrow when pushed. */
 export function AppBar({ title, back = true }: { title: string; back?: boolean }) {
   const router = useRouter();
   const { colors } = useTheme();
@@ -15,7 +15,9 @@ export function AppBar({ title, back = true }: { title: string; back?: boolean }
     <View style={{ paddingTop: insets.top, backgroundColor: colors.background }}>
       <View
         style={{
-          height: 72,
+          // Grows when a large-text title wraps.
+          minHeight: 72,
+          paddingVertical: 8,
           flexDirection: 'row',
           alignItems: 'center',
           paddingLeft: back ? 4 : 20,
@@ -32,17 +34,7 @@ export function AppBar({ title, back = true }: { title: string; back?: boolean }
             }}
           />
         ) : null}
-        <AppText
-          variant="headlineMedium"
-          accessibilityRole="header"
-          numberOfLines={1}
-          // With very large text the title shrinks to fit its line instead of being cut off.
-          adjustsFontSizeToFit
-          minimumFontScale={0.5}
-          style={{ flex: 1 }}
-        >
-          {title}
-        </AppText>
+        <PageTitle title={title} style={{ flex: 1 }} />
       </View>
     </View>
   );

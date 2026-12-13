@@ -1,7 +1,7 @@
 import { ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText } from './AppText';
+import { PageTitle } from './PageTitle';
 import { spacing, useTheme } from './theme';
 
 export interface ScreenProps extends ScrollViewProps {
@@ -34,24 +34,16 @@ export function Screen({
       {header === undefined && title !== undefined ? (
         <View
           style={{
-            height: 72,
+            // Grows when a large-text title wraps.
+            minHeight: 72,
+            paddingVertical: 8,
             paddingHorizontal: 20,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <AppText
-            variant="headlineMedium"
-            accessibilityRole="header"
-            numberOfLines={1}
-            // With very large text the title shrinks to fit its line instead of being cut off.
-            adjustsFontSizeToFit
-            minimumFontScale={0.5}
-            style={{ flexShrink: 1 }}
-          >
-            {title}
-          </AppText>
+          <PageTitle title={title} style={{ flexShrink: 1 }} />
           {actions}
         </View>
       ) : null}
