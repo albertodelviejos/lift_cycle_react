@@ -8,6 +8,6 @@ module.exports = {
     '^@/(.*)$': '<rootDir>/src/$1',
     '^@test/(.*)$': '<rootDir>/test/$1',
   },
-  testPathIgnorePatterns: ['/node_modules/', '/ios/', '/android/'],
+  testPathIgnorePatterns: ['/node_modules/', '/ios/', '/android/', '/e2e/'],
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/**/*.d.ts'],
 };
