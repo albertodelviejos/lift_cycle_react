@@ -1,0 +1,97 @@
+name: iOS simulator
+
+# Builds the app for the iOS simulator, installs it and runs the Maestro flows in .maestro/ in
+# light and dark mode. Screenshots and reports are uploaded as the "ios-simulator" artifact.
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Build and smoke test
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      MAESTRO_VERSION: 2.13.0
+      MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+      MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      # The phase 1 screens never call Supabase, so placeholder values are enough here. Flows that
+      # need the real project will read it from repository secrets.
+      - name: Placeholder configuration
+        run: |
+          printf '%s\n' \
+            'EXPO_PUBLIC_SUPABASE_URL=https://ciplaceholder.supabase.co' \
+            'EXPO_PUBLIC_SUPABASE_ANON_KEY=ci-placeholder-anon-key-not-real' > .env
+
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --clean
+
+      # Release embeds the JS bundle, so the app runs without Metro or the dev launcher.
+      - name: Build for the simulator
+        run: |
+          mkdir -p artifacts
+          xcodebuild -workspace ios/LiftCycle.xcworkspace -scheme LiftCycle \
+            -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO build \
+            > artifacts/xcodebuild.log 2>&1 || { tail -n 200 artifacts/xcodebuild.log; exit 1; }
+          test -d build/Build/Products/Release-iphonesimulator/LiftCycle.app
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o maestro.zip \
+            "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_SHA256}  maestro.zip" | shasum -a 256 -c -
+          unzip -q maestro.zip -d "$HOME"
+          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Boot a simulator and install the app
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          runtimes = sorted((k for k in devices if "iOS" in k), key=lambda k: [int(p) for p in k.rsplit("iOS-", 1)[1].split("-")])
+          print(next(d["udid"] for d in devices[runtimes[-1]] if d["name"].startswith("iPhone")))')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/LiftCycle.app
+
+      - name: Run the Maestro flows in light and dark mode
+        run: |
+          for appearance in light dark; do
+            xcrun simctl ui "$UDID" appearance "$appearance"
+            maestro --device "$UDID" test .maestro \
+              --env APPEARANCE="$appearance" \
+              --test-output-dir "artifacts/$appearance" \
+              --format junit --output "artifacts/$appearance/report.xml"
+          done
+
+      - name: Collect screenshots
+        if: always()
+        run: find . -maxdepth 1 -name '*.png' -exec mv {} artifacts/ \; || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ios-simulator
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14

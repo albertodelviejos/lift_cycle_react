@@ -1,0 +1,12 @@
+appId: com.flutterlab.liftcycle.rn
+name: Launch shows the sign-in screen
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Lift Cycle'
+    timeout: 60000
+- assertVisible: 'Your training. Your records. Your next step.'
+- assertVisible:
+    id: 'login-placeholder'
+- takeScreenshot: login-${APPEARANCE}
