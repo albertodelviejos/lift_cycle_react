@@ -41,7 +41,20 @@ jobs:
             'EXPO_PUBLIC_SUPABASE_ANON_KEY=ci-placeholder-anon-key-not-real' > .env
 
       - name: Generate the iOS project
-        run: npx expo prebuild --platform ios --clean
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      # Prebuild only warns when `pod install` fails, and the CocoaPods CDN sometimes drops a
+      # request. Install the pods here, retrying, and stop with a clear error if it never works.
+      - name: Install the CocoaPods dependencies
+        working-directory: ios
+        run: |
+          for attempt in 1 2 3; do
+            if pod install --repo-update; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "pod install failed (attempt $attempt of 3); retrying in 30 s"
+            sleep 30
+          done
+          test -d LiftCycle.xcworkspace
 
       # Release embeds the JS bundle, so the app runs without Metro or the dev launcher.
       - name: Build for the simulator
