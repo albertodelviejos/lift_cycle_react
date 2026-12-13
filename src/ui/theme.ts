@@ -13,6 +13,9 @@ const light = {
   onPrimaryContainer: '#263A10',
   secondary: '#9E4A23',
   onSecondary: '#FFFFFF',
+  // Not overridden in theme.dart: the seed's secondary-container tones.
+  secondaryContainer: '#DCE7C8',
+  onSecondaryContainer: '#151E0B',
   tertiary: '#24695B',
   surface: '#FEFFFA',
   onSurface: '#18201C',
@@ -39,6 +42,8 @@ const dark: Colors = {
   onPrimaryContainer: '#D1F58A',
   secondary: '#FFBF97',
   onSecondary: '#44200D',
+  secondaryContainer: '#404A33',
+  onSecondaryContainer: '#DCE7C8',
   tertiary: '#91D5C6',
   surface: '#151C18',
   onSurface: '#F0F3EA',

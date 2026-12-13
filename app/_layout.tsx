@@ -1,21 +1,23 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack, ThemeProvider } from 'expo-router';
+import { QueryClient } from '@tanstack/react-query';
+import { ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { SessionProvider, useSession } from '@/features/account/SessionProvider';
-import { getSupabase, type AppSupabaseClient } from '@/lib/supabase/client';
+import { AppProviders, RootStack } from '@/root/AppRoot';
+import type { AppServices } from '@/lib/services';
+import { getDeviceStore } from '@/lib/storage/deviceStore';
+import { getSupabase } from '@/lib/supabase/client';
 import { AppText, Screen, useTheme } from '@/ui';
 import { navigationTheme } from '@/ui/navigationTheme';
 
 void SplashScreen.preventAutoHideAsync();
 
-function createClientOrError(): { client: AppSupabaseClient } | { error: string } {
+function createServicesOrError(): { services: AppServices } | { error: string } {
   try {
-    return { client: getSupabase() };
+    return { services: { supabase: getSupabase(), store: getDeviceStore() } };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
@@ -24,7 +26,7 @@ function createClientOrError(): { client: AppSupabaseClient } | { error: string 
 export default function RootLayout() {
   const theme = useTheme();
   const [queryClient] = useState(() => new QueryClient());
-  const [setup] = useState(createClientOrError);
+  const [setup] = useState(createServicesOrError);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -34,38 +36,13 @@ export default function RootLayout() {
           {'error' in setup ? (
             <ConfigurationError message={setup.error} />
           ) : (
-            <QueryClientProvider client={queryClient}>
-              <SessionProvider client={setup.client}>
-                <RootStack />
-              </SessionProvider>
-            </QueryClientProvider>
+            <AppProviders services={setup.services} queryClient={queryClient}>
+              <RootStack />
+            </AppProviders>
           )}
         </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
-  );
-}
-
-function RootStack() {
-  const { session, loading } = useSession();
-  const { colors } = useTheme();
-
-  useEffect(() => {
-    if (!loading) void SplashScreen.hideAsync();
-  }, [loading]);
-
-  if (loading) return null;
-  return (
-    <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-    >
-      <Stack.Protected guard={session !== null}>
-        <Stack.Screen name="(app)" />
-      </Stack.Protected>
-      <Stack.Protected guard={session === null}>
-        <Stack.Screen name="(auth)" />
-      </Stack.Protected>
-    </Stack>
   );
 }
 

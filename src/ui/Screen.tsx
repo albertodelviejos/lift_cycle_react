@@ -8,14 +8,30 @@ export interface ScreenProps extends ScrollViewProps {
   /** Left-aligned large title, like the Flutter app bar (72 pt tall, 20 pt inset). */
   title?: string;
   actions?: React.ReactNode;
+  /** A bar that handles the top safe area itself, such as `AppBar`. Replaces `title`. */
+  header?: React.ReactNode;
 }
 
-export function Screen({ title, actions, children, contentContainerStyle, ...props }: ScreenProps) {
+export function Screen({
+  title,
+  actions,
+  header,
+  children,
+  contentContainerStyle,
+  ...props
+}: ScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
-      {title !== undefined ? (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: colors.background,
+        paddingTop: header === undefined ? insets.top : 0,
+      }}
+    >
+      {header}
+      {header === undefined && title !== undefined ? (
         <View
           style={{
             height: 72,
@@ -33,6 +49,7 @@ export function Screen({ title, actions, children, contentContainerStyle, ...pro
       ) : null}
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         {...props}
         contentContainerStyle={[
           { padding: spacing.md, paddingBottom: spacing.xl + insets.bottom, gap: spacing.md },

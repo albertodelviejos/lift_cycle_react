@@ -1,8 +1,9 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
-import { renderWithProviders } from '@test/render';
+import { createFakeBackend, createTestClient } from '@test/fakeSupabase';
+import { renderApp } from '@test/renderApp';
 import { useColorScheme } from 'react-native';
 
-import LoginScreen from '../../app/(auth)/login';
+import { createMemoryStore } from '@/lib/storage/kv';
 
 import { Button } from './Button';
 import { TextField } from './TextField';
@@ -58,11 +59,13 @@ describe('theme', () => {
   });
 });
 
-describe('login placeholder', () => {
+describe('login screen', () => {
   it.each(['light', 'dark'] as const)('renders in %s mode', async (scheme) => {
     jest.mocked(useColorScheme).mockReturnValue(scheme);
-    await renderWithProviders(<LoginScreen />);
-    expect(screen.getByRole('header', { name: 'Lift Cycle' })).toBeOnTheScreen();
-    expect(screen.getByTestId('login-placeholder')).toBeOnTheScreen();
+    const supabase = createTestClient(createFakeBackend());
+    await renderApp({ supabase, store: createMemoryStore() });
+    expect(await screen.findByRole('header', { name: 'Lift Cycle' })).toBeOnTheScreen();
+    expect(screen.getByText('Welcome back')).toBeOnTheScreen();
+    expect(screen.getByTestId('login-submit')).toBeOnTheScreen();
   });
 });

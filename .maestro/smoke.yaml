@@ -7,6 +7,5 @@ name: Launch shows the sign-in screen
     visible: 'Lift Cycle'
     timeout: 60000
 - assertVisible: 'Your training. Your records. Your next step.'
-- assertVisible:
-    id: 'login-placeholder'
+- assertVisible: 'Welcome back'
 - takeScreenshot: login-${APPEARANCE}

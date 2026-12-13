@@ -1,7 +1,7 @@
 name: iOS simulator
 
 # Builds the app for the iOS simulator, installs it and runs the Maestro flows in .maestro/ in
-# light and dark mode. Screenshots and reports are uploaded as the "ios-simulator" artifact.
+# light, dark and large-text mode. Screenshots and reports are uploaded as the "ios-simulator" artifact.
 on:
   pull_request:
   workflow_dispatch:
@@ -74,14 +74,19 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/LiftCycle.app
 
-      - name: Run the Maestro flows in light and dark mode
+      - name: Run the Maestro flows in light, dark and large-text mode
         run: |
-          for appearance in light dark; do
-            xcrun simctl ui "$UDID" appearance "$appearance"
+          for mode in light dark large; do
+            if [ "$mode" = large ]; then
+              xcrun simctl ui "$UDID" appearance light
+              xcrun simctl ui "$UDID" content_size accessibility-extra-large
+            else
+              xcrun simctl ui "$UDID" appearance "$mode"
+            fi
             maestro --device "$UDID" test .maestro \
-              --env APPEARANCE="$appearance" \
-              --test-output-dir "artifacts/$appearance" \
-              --format junit --output "artifacts/$appearance/report.xml"
+              --env APPEARANCE="$mode" \
+              --test-output-dir "artifacts/$mode" \
+              --format junit --output "artifacts/$mode/report.xml"
           done
 
       - name: Collect screenshots

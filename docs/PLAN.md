@@ -434,6 +434,8 @@ The versions are the ones bundled with Expo SDK 58 (React Native 0.88, React
 | Charts | **victory-native** 44 on **@shopify/react-native-skia** | Maintained, and Skia stays smooth with long histories. Covers line, area, bars and stacked bars (weekly volume by muscle), with press-to-inspect. TypeScript. | react-native-gifted-charts (SVG, slower on long histories, less composable); react-native-chart-kit (unmaintained). |
 | Drag to reorder | **react-native-reorderable-list** | Maintained (Nov 2026) and built on Reanimated and Gesture Handler, which the charts already need. | react-native-draggable-flatlist (no release since May 2025). |
 | Calendar | Our own month grid with **date-fns** 4 | The Flutter calendar is also custom and small; this avoids a large dependency and its styling. | react-native-calendars. |
+| Gradient | **expo-linear-gradient** | The login header's gradient, as in Flutter. | — |
+| Date picker | **@react-native-community/datetimepicker** | The iOS calendar for the date of birth, in a bottom sheet with Cancel and OK. | — |
 | Validation | **zod** 4 | Validates env, edge-function responses, and stored drafts and queue items when read. | Unchecked casts. |
 | IDs | **expo-crypto** `randomUUID()` | Native UUID v4 with no polyfill. | `uuid` plus `react-native-get-random-values`. |
 | Notifications | **expo-notifications** | Rest timer (one id, replaced on +30 s, cancelled on skip) and daily reminders. | — |
@@ -744,6 +746,8 @@ small ones that don't change behaviour:
    typography, radii, layout) to look like the Flutter screens in
    `docs/screenshots`. Date pickers and the share/permission dialogs are the
    iOS ones.
+3. **About** opens an iOS alert with the same name, version and text as
+   Flutter's `showAboutDialog`, without its "View licenses" page.
 
 These are kept on purpose, even though they could look like gaps:
 

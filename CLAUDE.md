@@ -78,8 +78,15 @@ the screenshots.
 
 ## Code map
 
-- `app/`: expo-router routes, kept thin. `(auth)` and `(app)` groups are
-  guarded by the session in `app/_layout.tsx`.
+- `app/`: expo-router routes, kept thin (most re-export a screen from
+  `src/features`). `(auth)` and `(app)` groups are guarded by the session.
+- `src/root/AppRoot.tsx`: `AppProviders` (services, query cache, session,
+  snackbars) and `RootStack` (the session guard). The query cache is cleared
+  when a signed-in user leaves.
+- Never create `src/app/`: Expo CLI would take it as the routes folder instead
+  of `app/` (`src/root/routesDirectory.test.ts` guards this).
+- `src/lib/services.tsx`: `ServicesProvider` / `useServices()` give screens the
+  Supabase client and the device store, so tests pass fakes.
 - `src/config/env.ts`: validated `EXPO_PUBLIC_*` settings.
 - `src/lib/supabase/`: client (`getSupabase`, `createSupabaseClient`), encrypted
   session storage (AES-GCM key in the Keychain, ciphertext in SQLite), error
@@ -88,17 +95,23 @@ the screenshots.
 - `src/lib/storage/`: SQLite key-value store; per-user keys
   `{kind}:v1:{userId}[:…]` via `userKey`, removed by `wipeUserKeys`.
 - `src/domain/`: pure logic ported from Flutter (no React, no Supabase).
-- `src/features/`: feature APIs, hooks and screens.
+- `src/features/`: feature APIs, hooks and screens. Query keys start with
+  `['user', userId]` (`queryKeys` in `features/account/queries.tsx`);
+  `useUserId()` works inside `(app)`, where `SignedInUserProvider` pins the id.
 - `src/ui/`: theme tokens from Flutter's `theme.dart` and base components.
 - `test/`: Jest setup, `fakeSupabase.ts` (fake backend at the `fetch` level,
-  behind the real supabase-js), `render.tsx` (providers).
+  behind the real supabase-js), `fixtures.ts` (rows, `signedInClient`),
+  `renderApp.tsx` (the real routes and providers on fake services).
 
 ## Testing
 
 - Contract tests use `createFakeBackend()` + `createTestClient()` and assert the
   exact HTTP request (path, query, body), like the Flutter tests' local server.
-- React Native Testing Library 14: `render`, `rerender` and `userEvent` calls
-  are async; `await` them.
+- React Native Testing Library 14: `render`, `rerender`, `fireEvent` and
+  `userEvent` calls are async; `await` them. An un-awaited `fireEvent` leaks
+  its `act` scope and the next test renders nothing.
+- Screen tests use `renderApp(services, { initialUrl })`. Test query clients
+  use `retry: false` and `gcTime: Infinity` so no timers outlive a test.
 - Native modules in Jest: AES runs on expo-crypto's WebCrypto implementation
   (mapped in `jest.config.js`), SecureStore is in memory (`test/setup.ts`),
   storage uses `createMemoryStore()`.

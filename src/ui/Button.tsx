@@ -8,7 +8,11 @@ export type ButtonVariant = 'filled' | 'outlined' | 'text';
 export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   label: string;
   variant?: ButtonVariant;
+  /** `error` paints a filled button in the error colour (the delete confirmation). */
+  tone?: 'primary' | 'error';
   loading?: boolean;
+  /** Shown next to the spinner while loading (Flutter's "Saving..."). Without it, only the spinner. */
+  loadingLabel?: string;
   icon?: React.ReactNode;
 }
 
@@ -16,7 +20,9 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
 export function Button({
   label,
   variant = 'filled',
+  tone = 'primary',
   loading = false,
+  loadingLabel,
   disabled,
   icon,
   ...props
@@ -26,14 +32,20 @@ export function Button({
   const foreground = inactive
     ? withAlpha(colors.onSurface, 0.38)
     : variant === 'filled'
-      ? colors.onPrimary
-      : colors.primary;
+      ? tone === 'error'
+        ? colors.onError
+        : colors.onPrimary
+      : tone === 'error'
+        ? colors.error
+        : colors.primary;
   const background =
     variant !== 'filled'
       ? 'transparent'
       : inactive
         ? withAlpha(colors.onSurface, 0.12)
-        : colors.primary;
+        : tone === 'error'
+          ? colors.error
+          : colors.primary;
 
   return (
     <Pressable
@@ -55,8 +67,15 @@ export function Button({
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      {loading ? (
+      {loading && loadingLabel === undefined ? (
         <ActivityIndicator color={foreground} />
+      ) : loading ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <ActivityIndicator size="small" color={foreground} />
+          <AppText variant="labelLarge" style={{ color: foreground }}>
+            {loadingLabel}
+          </AppText>
+        </View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {icon}
