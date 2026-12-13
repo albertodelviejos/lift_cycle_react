@@ -6,7 +6,7 @@ import { IconButton } from './IconButton';
 import { PageTitle } from './PageTitle';
 import { useTheme } from './theme';
 
-/** theme.dart's app bar: 72 pt (taller when a large-text title wraps), left-aligned headlineMedium title, back arrow when pushed. */
+/** theme.dart's app bar: 72 pt, left-aligned headlineMedium title, back arrow when pushed. */
 export function AppBar({ title, back = true }: { title: string; back?: boolean }) {
   const router = useRouter();
   const { colors } = useTheme();
@@ -15,19 +15,18 @@ export function AppBar({ title, back = true }: { title: string; back?: boolean }
     <View style={{ paddingTop: insets.top, backgroundColor: colors.background }}>
       <View
         style={{
-          // Grows when a large-text title wraps.
-          minHeight: 72,
-          paddingVertical: 8,
+          height: 72,
           flexDirection: 'row',
           alignItems: 'center',
           paddingLeft: back ? 4 : 20,
           paddingRight: 20,
-          gap: back ? 4 : 0,
+          // Flutter: a 56 pt leading area (the 48 pt button centred), then titleSpacing 20.
+          gap: back ? 24 : 0,
         }}
       >
         {back ? (
           <IconButton
-            icon="arrow-back"
+            icon="arrow_back"
             label="Back"
             onPress={() => {
               router.back();

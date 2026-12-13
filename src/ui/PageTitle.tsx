@@ -1,22 +1,21 @@
-import { useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import { type StyleProp, type TextStyle } from 'react-native';
 
 import { AppText } from './AppText';
 
 /**
- * A page title (headlineMedium). At the default text size it keeps to one line and ends in
- * "…" when too long, like theme.dart's app bar. With larger text it wraps instead, up to three
- * lines, so the bar holding it must grow (minHeight, not height).
- *
- * Shrinking it to fit (adjustsFontSizeToFit) is not an option: inside a fixed-height bar with a
- * fixed line height, iOS rendered nothing at all at accessibility sizes.
+ * Flutter's AppBar caps its title's text scaling at 1.34 (`_kMaxTitleTextScaleFactor`); past
+ * that, larger text settings don't grow the title.
  */
+export const MAX_TITLE_FONT_SCALE = 1.34;
+
+/** An app bar title: headlineMedium on one line, ending in "…" when too long, like Flutter. */
 export function PageTitle({ title, style }: { title: string; style?: StyleProp<TextStyle> }) {
-  const { fontScale } = useWindowDimensions();
   return (
     <AppText
       variant="headlineMedium"
       accessibilityRole="header"
-      numberOfLines={fontScale > 1 ? 3 : 1}
+      numberOfLines={1}
+      maxFontSizeMultiplier={MAX_TITLE_FONT_SCALE}
       style={style}
     >
       {title}

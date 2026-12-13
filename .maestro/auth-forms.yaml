@@ -15,6 +15,15 @@ name: Sign-in and sign-up forms check their fields
 - assertVisible: 'Enter your email'
 - assertVisible: 'Enter your password'
 - takeScreenshot: login-errors-${APPEARANCE}
+# Floating labels: one field filled, the other focused.
+- tapOn:
+    id: 'login-email'
+- inputText: 'alex@example.test'
+- tapOn:
+    id: 'login-password'
+- inputText: 'secret'
+- takeScreenshot: login-filled-${APPEARANCE}
+- hideKeyboard
 - scrollUntilVisible:
     element: 'Create account'
 - tapOn: 'Create account'
@@ -29,5 +38,6 @@ name: Sign-in and sign-up forms check their fields
     id: 'register-submit'
 - assertVisible: 'Enter a password'
 - assertVisible: 'Confirm password'
+- takeScreenshot: register-errors-${APPEARANCE}
 - tapOn: 'Back'
 - assertVisible: 'Welcome back'

@@ -1,85 +1,97 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useState } from 'react';
-import { TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
 
-import { AppText } from './AppText';
-import { radius, spacing, typography, useTheme, withAlpha } from './theme';
-
-type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+import { type IconName } from './Icon';
+import { IconButton } from './IconButton';
+import { FIELD, FieldSuffix, InputDecorator } from './InputDecorator';
+import { typography, useTheme } from './theme';
 
 export interface TextFieldProps extends TextInputProps {
   label: string;
   error?: string | null;
   /** Leading icon, like Flutter's `prefixIcon`. */
   icon?: IconName;
-  /** Trailing control inside the field, like Flutter's `suffixIcon`. */
-  accessory?: React.ReactNode;
+  /** An icon button at the end, like Flutter's `suffixIcon` (the password eye). */
+  suffix?: { icon: IconName; label: string; onPress: () => void };
+  /** The colour behind the field; defaults to a card's surface. */
+  background?: string;
   ref?: React.Ref<TextInputInstance>;
 }
 
-/** theme.dart's inputDecorationTheme: filled, radius 14, outline that turns primary on focus. */
+/** A TextFormField with theme.dart's decoration: the label floats onto the border. */
 export function TextField({
   label,
   error,
   icon,
-  accessory,
+  suffix,
+  background,
   onFocus,
   onBlur,
   style,
   ref,
+  value,
+  defaultValue,
+  editable,
   ...props
 }: TextFieldProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
-  const emphasised = focused || Boolean(error);
-  const borderColor = error ? colors.error : focused ? colors.primary : colors.outlineVariant;
+  const hasText = (value ?? defaultValue ?? '') !== '';
 
   return (
-    <View style={{ gap: spacing.xs }}>
-      <AppText variant="labelMedium" color={error ? 'error' : 'onSurfaceVariant'}>
-        {label}
-      </AppText>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: withAlpha(colors.surfaceContainerHighest, 0.45),
-          borderRadius: radius.input,
-          borderWidth: emphasised ? 2 : 1,
-          borderColor,
-          paddingLeft: (icon ? 12 : 16) - (emphasised ? 1 : 0),
-          paddingRight: (accessory ? 4 : 16) - (emphasised ? 1 : 0),
-          gap: 12,
+    <InputDecorator
+      label={label}
+      floated={focused || hasText}
+      focused={focused}
+      error={error}
+      disabled={editable === false}
+      icon={icon}
+      {...(background !== undefined ? { background } : {})}
+      suffix={
+        suffix ? (
+          <FieldSuffix>
+            <IconButton
+              icon={suffix.icon}
+              label={suffix.label}
+              onPress={suffix.onPress}
+              color={error ? colors.error : colors.onSurfaceVariant}
+            />
+          </FieldSuffix>
+        ) : null
+      }
+    >
+      <TextInput
+        ref={ref}
+        accessibilityLabel={label}
+        selectionColor={colors.primary}
+        cursorColor={colors.primary}
+        {...props}
+        {...(value !== undefined ? { value } : {})}
+        {...(defaultValue !== undefined ? { defaultValue } : {})}
+        {...(editable !== undefined ? { editable } : {})}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
         }}
-      >
-        {icon ? <MaterialIcons name={icon} size={24} color={colors.onSurfaceVariant} /> : null}
-        <TextInput
-          ref={ref}
-          accessibilityLabel={label}
-          placeholderTextColor={colors.onSurfaceVariant}
-          selectionColor={colors.primary}
-          {...props}
-          onFocus={(event) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
-          style={[
-            typography.bodyLarge,
-            { flex: 1, color: colors.onSurface, paddingVertical: emphasised ? 15 : 16 },
-            style,
-          ]}
-        />
-        {accessory}
-      </View>
-      {error ? (
-        <AppText variant="bodySmall" color="error">
-          {error}
-        </AppText>
-      ) : null}
-    </View>
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        // bodyLarge without its line height: a one-line iOS text field centres its text, and a
+        // line height can shift it. The minimum height keeps Flutter's 23 pt line.
+        style={[
+          {
+            fontSize: typography.bodyLarge.fontSize,
+            fontWeight: typography.bodyLarge.fontWeight,
+            letterSpacing: typography.bodyLarge.letterSpacing,
+            color: colors.onSurface,
+            paddingVertical: FIELD.padding,
+            paddingHorizontal: 0,
+            minHeight: typography.bodyLarge.lineHeight + FIELD.padding * 2,
+          },
+          style,
+        ]}
+      />
+    </InputDecorator>
   );
 }

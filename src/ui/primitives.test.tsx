@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { fireEvent, render, screen, userEvent, within } from '@testing-library/react-native';
 import { createFakeBackend, createTestClient } from '@test/fakeSupabase';
 import { renderApp } from '@test/renderApp';
 import { useColorScheme } from 'react-native';
@@ -6,6 +6,9 @@ import { useColorScheme } from 'react-native';
 import { createMemoryStore } from '@/lib/storage/kv';
 
 import { Button } from './Button';
+import { Icon } from './Icon';
+import { iconGlyphs } from './iconGlyphs';
+import { Switch } from './Switch';
 import { TextField } from './TextField';
 import { darkTheme, lightTheme, withAlpha } from './theme';
 
@@ -36,11 +39,68 @@ describe('Button', () => {
   });
 });
 
+const glyph = (name: keyof typeof iconGlyphs) => String.fromCodePoint(iconGlyphs[name]);
+
 describe('TextField', () => {
   it('shows its label and error text', async () => {
     await render(<TextField label="Email" error="Invalid email" value="ana" />);
     expect(screen.getByLabelText('Email')).toHaveDisplayValue('ana');
     expect(screen.getByText('Invalid email')).toBeOnTheScreen();
+  });
+
+  // Flutter's InputDecorator: the label is onSurfaceVariant, primary while focused and the
+  // error colour with an error; the field itself carries the label for VoiceOver.
+  it('colours its floating label like the Flutter decoration', async () => {
+    const { rerender } = await render(<TextField label="Email" value="" />);
+    const label = () => screen.getByText('Email');
+    expect(label()).toHaveStyle({ color: lightTheme.colors.onSurfaceVariant });
+
+    await fireEvent(screen.getByLabelText('Email'), 'focus');
+    expect(label()).toHaveStyle({ color: lightTheme.colors.primary });
+
+    await rerender(<TextField label="Email" value="" error="Enter your email" />);
+    expect(label()).toHaveStyle({ color: lightTheme.colors.error });
+  });
+
+  it('turns its suffix icon red with an error, like Flutter', async () => {
+    const field = (error: string | null) => (
+      <TextField
+        label="Password"
+        value=""
+        error={error}
+        suffix={{ icon: 'visibility_outlined', label: 'Show password', onPress: jest.fn() }}
+      />
+    );
+    const { rerender } = await render(field(null));
+    const eye = () =>
+      within(screen.getByRole('button', { name: 'Show password' })).getByText(
+        glyph('visibility_outlined'),
+      );
+    expect(eye()).toHaveStyle({ color: lightTheme.colors.onSurfaceVariant });
+    await rerender(field('Enter your password'));
+    expect(eye()).toHaveStyle({ color: lightTheme.colors.error });
+  });
+});
+
+describe('Icon', () => {
+  it("draws Flutter's glyph from the app's icon font and ignores the text size setting", async () => {
+    await render(<Icon name="email_outlined" color="#000000" testID="icon" />);
+    const icon = screen.getByTestId('icon');
+    expect(icon).toHaveTextContent(String.fromCodePoint(0xf018));
+    expect(icon).toHaveStyle({ fontFamily: 'LiftCycleIcons', fontSize: 24 });
+    expect(icon).toHaveProp('allowFontScaling', false);
+  });
+});
+
+describe('Switch', () => {
+  it('toggles on press and exposes its state', async () => {
+    const user = userEvent.setup();
+    const onValueChange = jest.fn();
+    await render(<Switch value accessibilityLabel="Use Kilograms" onValueChange={onValueChange} />);
+    const control = screen.getByRole('switch', { name: 'Use Kilograms' });
+    expect(control).toBeChecked();
+    await user.press(control);
+    expect(onValueChange).toHaveBeenCalledWith(false);
   });
 });
 

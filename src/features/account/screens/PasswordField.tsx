@@ -1,10 +1,9 @@
 import { useState } from 'react';
 
-import { IconButton } from '@/ui/IconButton';
 import { TextField, type TextFieldProps } from '@/ui/TextField';
 
 /** A password field with the show/hide toggle of the Flutter auth screens. */
-export function PasswordField(props: Omit<TextFieldProps, 'secureTextEntry' | 'accessory'>) {
+export function PasswordField(props: Omit<TextFieldProps, 'secureTextEntry' | 'suffix'>) {
   const [hidden, setHidden] = useState(true);
   return (
     <TextField
@@ -12,15 +11,13 @@ export function PasswordField(props: Omit<TextFieldProps, 'secureTextEntry' | 'a
       autoCorrect={false}
       {...props}
       secureTextEntry={hidden}
-      accessory={
-        <IconButton
-          icon={hidden ? 'visibility' : 'visibility-off'}
-          label={hidden ? 'Show password' : 'Hide password'}
-          onPress={() => {
-            setHidden((value) => !value);
-          }}
-        />
-      }
+      suffix={{
+        icon: hidden ? 'visibility_outlined' : 'visibility_off_outlined',
+        label: hidden ? 'Show password' : 'Hide password',
+        onPress: () => {
+          setHidden((value) => !value);
+        },
+      }}
     />
   );
 }

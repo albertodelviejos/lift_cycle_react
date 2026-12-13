@@ -1,4 +1,3 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View, type TextInputInstance } from 'react-native';
@@ -6,7 +5,7 @@ import { View, type TextInputInstance } from 'react-native';
 import { SIGN_IN_ERROR, signIn } from '@/features/account/auth';
 import { validateEmail, validatePassword } from '@/features/account/validation';
 import { useServices } from '@/lib/services';
-import { AppText, Button, Card, Screen, TextField, spacing, useTheme } from '@/ui';
+import { AppText, Button, Card, Screen, TextField, spacing } from '@/ui';
 import { InlineError } from '@/ui/InlineError';
 
 import { AuthHeader } from './AuthHeader';
@@ -15,7 +14,6 @@ import { PasswordField } from './PasswordField';
 export function LoginScreen() {
   const { supabase } = useServices();
   const router = useRouter();
-  const { colors } = useTheme();
   const passwordRef = useRef<TextInputInstance>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,67 +39,64 @@ export function LoginScreen() {
   }
 
   return (
-    <Screen
-      contentContainerStyle={{
-        padding: spacing.lg,
-        gap: spacing.lg,
-        width: '100%',
-        maxWidth: 420,
-        alignSelf: 'center',
-      }}
-    >
-      <AuthHeader />
-      <Card style={{ padding: spacing.lg, gap: spacing.md }}>
-        <AppText variant="titleLarge" style={{ fontWeight: '600' }}>
-          Welcome back
-        </AppText>
-        <TextField
-          label="Email"
-          icon="mail-outline"
-          value={email}
-          onChangeText={setEmail}
-          error={emailError}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          textContentType="username"
-          returnKeyType="next"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-          testID="login-email"
-        />
-        <PasswordField
-          ref={passwordRef}
-          label="Password"
-          icon="lock-outline"
-          value={password}
-          onChangeText={setPassword}
-          error={passwordError}
-          autoComplete="current-password"
-          textContentType="password"
-          returnKeyType="go"
-          onSubmitEditing={() => void submit()}
-          testID="login-password"
-        />
-        {error ? <InlineError text={error} /> : null}
-        <Button
-          label="Sign in"
-          icon={<MaterialIcons name="login" size={18} color={colors.onPrimary} />}
-          loading={loading}
-          onPress={() => void submit()}
-          testID="login-submit"
-        />
-        <View style={{ alignItems: 'center' }}>
-          <Button
-            label="Create account"
-            variant="text"
-            disabled={loading}
-            onPress={() => {
-              router.push('/register');
-            }}
-          />
-        </View>
-      </Card>
+    <Screen centered>
+      <View style={{ width: '100%', maxWidth: 420, alignSelf: 'center', gap: spacing.lg }}>
+        <AuthHeader />
+        <Card style={{ padding: spacing.lg }}>
+          <AppText variant="titleLarge" style={{ fontWeight: '600' }}>
+            Welcome back
+          </AppText>
+          <View style={{ gap: spacing.md, marginTop: spacing.md }}>
+            <TextField
+              label="Email"
+              icon="email_outlined"
+              value={email}
+              onChangeText={setEmail}
+              error={emailError}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              textContentType="username"
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              testID="login-email"
+            />
+            <PasswordField
+              ref={passwordRef}
+              label="Password"
+              icon="lock_outline"
+              value={password}
+              onChangeText={setPassword}
+              error={passwordError}
+              autoComplete="current-password"
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={() => void submit()}
+              testID="login-password"
+            />
+            {error ? <InlineError text={error} /> : null}
+          </View>
+          <View style={{ marginTop: spacing.lg, gap: spacing.md }}>
+            <Button
+              label="Sign in"
+              icon="login"
+              height={50}
+              loading={loading}
+              onPress={() => void submit()}
+              testID="login-submit"
+            />
+            <Button
+              label="Create account"
+              variant="text"
+              disabled={loading}
+              onPress={() => {
+                router.push('/register');
+              }}
+            />
+          </View>
+        </Card>
+      </View>
     </Screen>
   );
 }

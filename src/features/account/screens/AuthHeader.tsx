@@ -1,8 +1,8 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { View } from 'react-native';
 
 import { AppText, radius, spacing, useTheme, withAlpha } from '@/ui';
+import { Icon } from '@/ui/Icon';
 
 /** The login header: primary container fading into the secondary colour at 18%. */
 export function AuthHeader() {
@@ -30,7 +30,7 @@ export function AuthHeader() {
           backgroundColor: withAlpha(colors.surface, 0.75),
         }}
       >
-        <MaterialIcons name="fitness-center" size={24} color={colors.primary} />
+        <Icon name="fitness_center" color={colors.primary} />
       </View>
       <View style={{ flex: 1, gap: spacing.xs }}>
         <AppText variant="headlineSmall" accessibilityRole="header" style={{ fontWeight: '600' }}>

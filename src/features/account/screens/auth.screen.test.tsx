@@ -1,4 +1,4 @@
-import { act, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen, userEvent } from '@testing-library/react-native';
 import { createFakeBackend, createTestClient, fakeSession } from '@test/fakeSupabase';
 import { profileRow, programRow, USER_ID } from '@test/fixtures';
 import { renderApp } from '@test/renderApp';
@@ -93,6 +93,20 @@ describe('register', () => {
       await screen.findByText('Check your email to confirm your account before signing in.'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Welcome back')).toBeOnTheScreen();
+  });
+
+  // register_screen.dart: one eye, on Password, shows or hides both passwords.
+  it('shows and hides both passwords with the one eye', async () => {
+    await renderApp(signedOutApp().services, { initialUrl: '/register' });
+
+    expect(screen.getAllByRole('button', { name: 'Show password' })).toHaveLength(1);
+    expect(screen.getByTestId('register-password')).toHaveProp('secureTextEntry', true);
+    expect(screen.getByTestId('register-confirm')).toHaveProp('secureTextEntry', true);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Show password' }));
+    expect(screen.getByTestId('register-password')).toHaveProp('secureTextEntry', false);
+    expect(screen.getByTestId('register-confirm')).toHaveProp('secureTextEntry', false);
+    expect(screen.getByRole('button', { name: 'Hide password' })).toBeOnTheScreen();
   });
 
   it('shows the sign-up error', async () => {

@@ -1,4 +1,3 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View, type TextInputInstance } from 'react-native';
@@ -10,18 +9,15 @@ import {
   validatePassword,
 } from '@/features/account/validation';
 import { useServices } from '@/lib/services';
-import { AppText, Button, Card, Screen, TextField, spacing, useTheme } from '@/ui';
+import { AppText, Button, Card, Screen, TextField, spacing } from '@/ui';
 import { AppBar } from '@/ui/AppBar';
 import { InlineError } from '@/ui/InlineError';
 import { useSnackbar } from '@/ui/Snackbar';
-
-import { PasswordField } from './PasswordField';
 
 export function RegisterScreen() {
   const { supabase } = useServices();
   const router = useRouter();
   const snackbar = useSnackbar();
-  const { colors } = useTheme();
   const passwordRef = useRef<TextInputInstance>(null);
   const confirmRef = useRef<TextInputInstance>(null);
   const [email, setEmail] = useState('');
@@ -30,6 +26,7 @@ export function RegisterScreen() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(true);
 
   const errors = {
     email: validateEmail(email),
@@ -57,72 +54,81 @@ export function RegisterScreen() {
   }
 
   return (
-    <Screen
-      header={<AppBar title="Create account" />}
-      contentContainerStyle={{
-        padding: spacing.lg,
-        width: '100%',
-        maxWidth: 420,
-        alignSelf: 'center',
-      }}
-    >
-      <Card style={{ padding: spacing.lg, gap: spacing.md }}>
+    <Screen header={<AppBar title="Create account" />} centered>
+      <Card style={{ padding: spacing.lg, width: '100%', maxWidth: 420, alignSelf: 'center' }}>
         <AppText variant="headlineSmall" style={{ fontWeight: '600' }}>
           Start your cycle
         </AppText>
-        <AppText variant="bodyMedium" color="onSurfaceVariant">
+        <AppText variant="bodyMedium" color="onSurfaceVariant" style={{ marginTop: spacing.xs }}>
           Create an account and save your workouts to the cloud.
         </AppText>
-        <TextField
-          label="Email"
-          icon="mail-outline"
-          value={email}
-          onChangeText={setEmail}
-          error={submitted ? errors.email : null}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete="email"
-          textContentType="username"
-          returnKeyType="next"
-          onSubmitEditing={() => passwordRef.current?.focus()}
-          testID="register-email"
-        />
-        <PasswordField
-          ref={passwordRef}
-          label="Password"
-          icon="lock-outline"
-          value={password}
-          onChangeText={setPassword}
-          error={submitted ? errors.password : null}
-          autoComplete="new-password"
-          textContentType="newPassword"
-          returnKeyType="next"
-          onSubmitEditing={() => confirmRef.current?.focus()}
-          testID="register-password"
-        />
-        <PasswordField
-          ref={confirmRef}
-          label="Confirm password"
-          icon="lock-reset"
-          value={confirmation}
-          onChangeText={setConfirmation}
-          error={submitted ? errors.confirmation : null}
-          autoComplete="new-password"
-          textContentType="newPassword"
-          returnKeyType="go"
-          onSubmitEditing={() => void submit()}
-          testID="register-confirm"
-        />
-        {error ? <InlineError text={error} /> : null}
-        <Button
-          label="Create account"
-          icon={<MaterialIcons name="person-add-alt-1" size={18} color={colors.onPrimary} />}
-          loading={loading}
-          onPress={() => void submit()}
-          testID="register-submit"
-        />
-        <View style={{ alignItems: 'center' }}>
+        <View style={{ gap: spacing.md, marginTop: spacing.lg }}>
+          <TextField
+            label="Email"
+            icon="email_outlined"
+            value={email}
+            onChangeText={setEmail}
+            error={submitted ? errors.email : null}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="email"
+            textContentType="username"
+            returnKeyType="next"
+            onSubmitEditing={() => passwordRef.current?.focus()}
+            testID="register-email"
+          />
+          {/* As in Flutter, one eye on Password shows or hides both passwords. */}
+          <TextField
+            ref={passwordRef}
+            label="Password"
+            icon="lock_outline"
+            value={password}
+            onChangeText={setPassword}
+            error={submitted ? errors.password : null}
+            secureTextEntry={hidden}
+            suffix={{
+              icon: hidden ? 'visibility_outlined' : 'visibility_off_outlined',
+              label: hidden ? 'Show password' : 'Hide password',
+              onPress: () => {
+                setHidden((value) => !value);
+              },
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="next"
+            onSubmitEditing={() => confirmRef.current?.focus()}
+            testID="register-password"
+          />
+          <TextField
+            ref={confirmRef}
+            label="Confirm password"
+            icon="lock_reset_outlined"
+            value={confirmation}
+            onChangeText={setConfirmation}
+            error={submitted ? errors.confirmation : null}
+            secureTextEntry={hidden}
+            autoCapitalize="none"
+            autoCorrect={false}
+            autoComplete="new-password"
+            textContentType="newPassword"
+            returnKeyType="go"
+            onSubmitEditing={() => void submit()}
+            testID="register-confirm"
+          />
+          {error ? <InlineError text={error} /> : null}
+        </View>
+        <View style={{ marginTop: spacing.lg, gap: spacing.md }}>
+          <Button
+            label="Create account"
+            icon="person_add_alt_1"
+            height={50}
+            loading={loading}
+            onPress={() => void submit()}
+            testID="register-submit"
+          />
           <Button
             label="I already have an account"
             variant="text"

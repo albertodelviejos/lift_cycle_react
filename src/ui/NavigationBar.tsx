@@ -1,18 +1,24 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, View } from 'react-native';
 
 import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
 import { useTheme } from './theme';
 
-export type TabIconName = React.ComponentProps<typeof MaterialIcons>['name'];
+export type TabIconName = IconName;
+
+/** NavigationBar caps its labels' text scaling at 1.3 (`_kMaxLabelTextScaleFactor`). */
+const MAX_LABEL_FONT_SCALE = 1.3;
 
 export interface TabIcons {
   icon: TabIconName;
   selectedIcon?: TabIconName;
 }
 
-/** The Flutter app's Material 3 NavigationBar: 76 pt tall, a pill indicator behind the icon. */
+/**
+ * The Flutter app's Material 3 NavigationBar: 76 pt tall under a 1 pt outline, a pill indicator
+ * behind the selected icon, which takes Material's default onSecondaryContainer colour.
+ */
 export function NavigationBar({
   state,
   descriptors,
@@ -29,8 +35,10 @@ export function NavigationBar({
       style={{
         flexDirection: 'row',
         backgroundColor: colors.surface,
-        height: 76 + insets.bottom,
+        height: 77 + insets.bottom,
         paddingBottom: insets.bottom,
+        borderTopWidth: 1,
+        borderTopColor: colors.outlineVariant,
       }}
     >
       {state.routes.map((route, index) => {
@@ -38,7 +46,7 @@ export function NavigationBar({
         const options = descriptors[route.key]?.options;
         const label = options?.title ?? route.name;
         const icon = icons[route.name];
-        const name = (focused ? icon?.selectedIcon : undefined) ?? icon?.icon ?? 'circle';
+        const name = (focused ? icon?.selectedIcon : undefined) ?? icon?.icon ?? 'home_outlined';
         const onPress = () => {
           const event = emitter.emit({
             type: 'tabPress',
@@ -67,13 +75,16 @@ export function NavigationBar({
                 backgroundColor: focused ? colors.primaryContainer : 'transparent',
               }}
             >
-              <MaterialIcons
+              <Icon
                 name={name}
-                size={24}
-                color={focused ? colors.onPrimaryContainer : colors.onSurfaceVariant}
+                color={focused ? colors.onSecondaryContainer : colors.onSurfaceVariant}
               />
             </View>
-            <AppText variant="labelSmall" color={focused ? 'onSurface' : 'onSurfaceVariant'}>
+            <AppText
+              variant="labelSmall"
+              color={focused ? 'onSurface' : 'onSurfaceVariant'}
+              maxFontSizeMultiplier={MAX_LABEL_FONT_SCALE}
+            >
               {label}
             </AppText>
           </Pressable>

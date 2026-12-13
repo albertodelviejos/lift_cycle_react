@@ -1,4 +1,3 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Constants from 'expo-constants';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
@@ -23,6 +22,7 @@ import { AppText, Button, Card, Screen, TextField, radius, spacing, useTheme } f
 import { AppBar } from '@/ui/AppBar';
 import { BottomSheet } from '@/ui/BottomSheet';
 import { DateField } from '@/ui/DateField';
+import { Icon, type IconName } from '@/ui/Icon';
 import { ListRow, SwitchRow } from '@/ui/ListRow';
 import { SectionTitle } from '@/ui/SectionTitle';
 import { SelectField } from '@/ui/SelectField';
@@ -37,17 +37,17 @@ export function SettingsScreen() {
   const user = profile.data ?? null;
 
   return (
+    // Flutter's ListView: 16 pt padding, then 16 pt more above the first title.
     <Screen header={<AppBar title="Settings" />} contentContainerStyle={{ gap: spacing.md }}>
-      <SectionTitle>Account</SectionTitle>
+      <SectionTitle space="xl">Account</SectionTitle>
       <AccountCard profile={user} />
-      <SectionTitle>Personal details</SectionTitle>
+      <SectionTitle space="xl">Personal details</SectionTitle>
       <DetailsAndUnits profile={user} metrics={metrics.data ?? null} />
-      <View style={{ height: spacing.sm }} />
-      <SectionTitle>About</SectionTitle>
+      <SectionTitle space="xl">About</SectionTitle>
       <Card>
-        <ListRow icon="fitness-center" title="Lift Cycle" subtitle={`Version ${APP_VERSION}`} />
+        <ListRow icon="fitness_center" title="Lift Cycle" subtitle={`Version ${APP_VERSION}`} />
         <ListRow
-          icon="info-outline"
+          icon="info_outline"
           title="About"
           subtitle="Smart workout tracker for cyclical strength programs"
           onPress={() => {
@@ -59,19 +59,19 @@ export function SettingsScreen() {
           }}
         />
       </Card>
-      <View style={{ height: spacing.sm }} />
-      <DeleteAccountCard
-        disabled={user === null}
-        deleting={deleting}
-        onDeletingChange={setDeleting}
-      />
+      <View style={{ marginTop: spacing.md }}>
+        <DeleteAccountCard
+          disabled={user === null}
+          deleting={deleting}
+          onDeletingChange={setDeleting}
+        />
+      </View>
     </Screen>
   );
 }
 
 function AccountCard({ profile }: { profile: Profile | null }) {
   const { supabase } = useServices();
-  const { colors } = useTheme();
   const snackbar = useSnackbar();
   const update = useUpdateProfile();
   const [name, setName] = useState('');
@@ -108,7 +108,7 @@ function AccountCard({ profile }: { profile: Profile | null }) {
   return (
     <Card style={{ padding: spacing.md, gap: spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <IconTile icon="person-outline" background="primaryContainer" />
+        <IconTile icon="person_outline" background="primaryContainer" />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <AppText variant="titleMedium" style={{ fontWeight: '600' }} testID="account-name">
             {profile?.name ?? 'User'}
@@ -121,7 +121,7 @@ function AccountCard({ profile }: { profile: Profile | null }) {
           label="Sign out"
           variant="text"
           disabled={update.isPending}
-          icon={<MaterialIcons name="logout" size={18} color={colors.primary} />}
+          icon="logout"
           onPress={() => {
             signOut(supabase).catch(() => {
               snackbar.show("Couldn't sign out");
@@ -131,7 +131,7 @@ function AccountCard({ profile }: { profile: Profile | null }) {
       </View>
       <TextField
         label="Name"
-        icon="badge"
+        icon="badge_outlined"
         value={name}
         onChangeText={setName}
         error={nameError}
@@ -142,10 +142,11 @@ function AccountCard({ profile }: { profile: Profile | null }) {
       />
       <Button
         label="Save changes"
+        height={48}
         loading={update.isPending}
         loadingLabel="Saving..."
         disabled={profile === null}
-        icon={<MaterialIcons name="save" size={18} color={colors.onPrimary} />}
+        icon="save_outlined"
         onPress={() => void saveName()}
         testID="settings-save-name"
       />
@@ -160,7 +161,6 @@ function DetailsAndUnits({
   profile: Profile | null;
   metrics: BodyMetric[] | null;
 }) {
-  const { colors } = useTheme();
   const snackbar = useSnackbar();
   const updateProfile = useUpdateProfile();
   const saveMetric = useSaveTodayMetric();
@@ -256,7 +256,7 @@ function DetailsAndUnits({
     <>
       <Card style={{ padding: spacing.md, gap: spacing.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-          <IconTile icon="manage-accounts" background="secondaryContainer" />
+          <IconTile icon="manage_accounts_outlined" background="secondaryContainer" />
           <View style={{ flex: 1, gap: spacing.xs }}>
             <AppText variant="titleMedium" style={{ fontWeight: '600' }}>
               Profile
@@ -268,7 +268,7 @@ function DetailsAndUnits({
         </View>
         <SelectField
           label="Sex"
-          icon="wc"
+          icon="wc_outlined"
           value={SEX_OPTIONS.find((option) => option.value === sex)?.value ?? null}
           options={SEX_OPTIONS}
           onChange={setSex}
@@ -276,7 +276,7 @@ function DetailsAndUnits({
         />
         <DateField
           label="Date of birth"
-          icon="cake"
+          icon="cake_outlined"
           value={birth}
           display={birthDate ?? 'Select'}
           hint={age !== null ? `${age} yrs` : null}
@@ -292,7 +292,7 @@ function DetailsAndUnits({
           <View style={{ flex: 1 }}>
             <TextField
               label="Height (cm)"
-              icon="height"
+              icon="height_outlined"
               value={height}
               onChangeText={setHeight}
               keyboardType="decimal-pad"
@@ -302,7 +302,7 @@ function DetailsAndUnits({
           <View style={{ flex: 1 }}>
             <TextField
               label={useKg ? 'Weight (kg)' : 'Weight (lb)'}
-              icon="monitor-weight"
+              icon="monitor_weight_outlined"
               value={weight}
               onChangeText={setWeight}
               keyboardType="decimal-pad"
@@ -312,7 +312,7 @@ function DetailsAndUnits({
         </View>
         <TextField
           label="Body fat (%)"
-          icon="percent"
+          icon="percent_outlined"
           value={bodyFat}
           onChangeText={setBodyFat}
           keyboardType="decimal-pad"
@@ -320,27 +320,33 @@ function DetailsAndUnits({
         />
         <TextField
           label="Steps (today)"
-          icon="directions-walk"
+          icon="directions_walk_outlined"
           value={steps}
           onChangeText={setSteps}
           keyboardType="number-pad"
           testID="settings-steps"
         />
         {error ? (
-          <AppText variant="bodySmall" color="error" accessibilityRole="alert">
+          <AppText
+            variant="bodySmall"
+            color="error"
+            accessibilityRole="alert"
+            style={{ marginTop: -spacing.sm }}
+          >
             {error}
           </AppText>
         ) : null}
         <Button
           label="Save details"
+          height={48}
           loading={saving}
           loadingLabel="Saving..."
           disabled={profile === null || changeUnits.isPending}
-          icon={<MaterialIcons name="save" size={18} color={colors.onPrimary} />}
+          icon="save_outlined"
           onPress={() => void save()}
           testID="settings-save-details"
         />
-        <AppText variant="bodySmall" color="onSurfaceVariant">
+        <AppText variant="bodySmall" color="onSurfaceVariant" style={{ marginTop: -spacing.sm }}>
           Tip: weight, body fat and steps are saved as today&apos;s body metrics.
         </AppText>
       </Card>
@@ -388,7 +394,7 @@ function DeleteAccountCard({
   return (
     <Card>
       <ListRow
-        icon="delete-forever"
+        icon="delete_forever_outlined"
         iconColor="error"
         title="Delete account"
         titleColor="error"
@@ -444,7 +450,7 @@ function IconTile({
   icon,
   background,
 }: {
-  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  icon: IconName;
   background: 'primaryContainer' | 'secondaryContainer';
 }) {
   const { colors } = useTheme();
@@ -461,7 +467,7 @@ function IconTile({
         backgroundColor: colors[background],
       }}
     >
-      <MaterialIcons name={icon} size={24} color={colors[foreground]} />
+      <Icon name={icon} color={colors[foreground]} />
     </View>
   );
 }

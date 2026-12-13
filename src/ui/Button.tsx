@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, View, type PressableProps } from 'react-native';
 
 import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
 import { radius, useTheme, withAlpha } from './theme';
 
 export type ButtonVariant = 'filled' | 'outlined' | 'text';
@@ -13,10 +14,13 @@ export interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> 
   loading?: boolean;
   /** Shown next to the spinner while loading (Flutter's "Saving..."). Without it, only the spinner. */
   loadingLabel?: string;
-  icon?: React.ReactNode;
+  /** Drawn at 18 pt in the label colour, like Flutter's `ElevatedButton.icon`. */
+  icon?: IconName;
+  /** A fixed height, for the screens that wrap the button in `SizedBox(height: 50)` or 48. */
+  height?: number;
 }
 
-/** theme.dart's filled, outlined and text buttons: 52 pt tall (48 for text), radius 16. */
+/** theme.dart's filled, outlined and text buttons: at least 52 pt tall (48 for text), radius 16. */
 export function Button({
   label,
   variant = 'filled',
@@ -25,6 +29,7 @@ export function Button({
   loadingLabel,
   disabled,
   icon,
+  height,
   ...props
 }: ButtonProps) {
   const { colors } = useTheme();
@@ -54,7 +59,8 @@ export function Button({
       disabled={inactive}
       {...props}
       style={({ pressed }) => ({
-        minHeight: variant === 'text' ? 48 : 52,
+        minHeight: height ?? (variant === 'text' ? 48 : 52),
+        height,
         minWidth: 48,
         paddingHorizontal: variant === 'text' ? 12 : 22,
         paddingVertical: variant === 'text' ? 10 : 14,
@@ -78,7 +84,7 @@ export function Button({
         </View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {icon}
+          {icon ? <Icon name={icon} size={18} color={foreground} /> : null}
           <AppText variant="labelLarge" style={{ color: foreground }}>
             {label}
           </AppText>

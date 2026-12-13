@@ -1,10 +1,11 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Pressable, Switch, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppText } from './AppText';
+import { Icon, type IconName } from './Icon';
+import { Switch } from './Switch';
 import { radius, spacing, useTheme, type ColorName } from './theme';
 
-export type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
+export type { IconName };
 
 export interface ListRowProps {
   title: string;
@@ -20,7 +21,10 @@ export interface ListRowProps {
   testID?: string;
 }
 
-/** A Material ListTile: 20 pt side padding, optional leading icon and trailing widget. */
+/**
+ * A Material 3 ListTile with theme.dart's 20 pt side padding: at least 76 pt tall with a
+ * subtitle (56 without), 12 pt above and below longer text, content centred.
+ */
 export function ListRow({
   title,
   subtitle,
@@ -42,7 +46,7 @@ export function ListRow({
         gap: spacing.md,
         paddingHorizontal: 20,
         paddingVertical: 12,
-        minHeight: 56,
+        minHeight: subtitle ? 76 : 56,
         opacity: disabled ? 0.38 : 1,
       }}
     >
@@ -57,12 +61,12 @@ export function ListRow({
             backgroundColor: colors[iconTile.background],
           }}
         >
-          <MaterialIcons name={icon} size={24} color={colors[iconTile.foreground]} />
+          <Icon name={icon} color={colors[iconTile.foreground]} />
         </View>
       ) : icon ? (
-        <MaterialIcons name={icon} size={24} color={colors[iconColor]} />
+        <Icon name={icon} color={colors[iconColor]} />
       ) : null}
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1 }}>
         <AppText variant="bodyLarge" color={titleColor}>
           {title}
         </AppText>
@@ -103,7 +107,6 @@ export interface SwitchRowProps {
 
 /** A Material SwitchListTile. */
 export function SwitchRow({ title, subtitle, value, onValueChange, disabled }: SwitchRowProps) {
-  const { colors } = useTheme();
   return (
     <ListRow
       title={title}
@@ -114,8 +117,6 @@ export function SwitchRow({ title, subtitle, value, onValueChange, disabled }: S
           value={value}
           onValueChange={onValueChange}
           disabled={disabled === true}
-          trackColor={{ true: colors.primary, false: colors.surfaceContainerHighest }}
-          thumbColor={value ? colors.onPrimary : undefined}
         />
       }
     />

@@ -35,7 +35,7 @@ export function TodayScreen() {
           </AppText>
         </View>
         <IconButton
-          icon="tune"
+          icon="tune_rounded"
           label="Profile and settings"
           variant="tonal"
           onPress={() => {

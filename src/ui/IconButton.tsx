@@ -1,9 +1,7 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Pressable } from 'react-native';
 
+import { Icon, type IconName } from './Icon';
 import { useTheme, withAlpha } from './theme';
-
-type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
 export interface IconButtonProps {
   icon: IconName;
@@ -12,16 +10,19 @@ export interface IconButtonProps {
   onPress: () => void;
   /** `tonal` is Flutter's IconButton.filledTonal. */
   variant?: 'standard' | 'tonal';
+  /** Overrides the icon colour (Flutter's `color`). */
+  color?: string;
   disabled?: boolean;
   testID?: string;
 }
 
-/** A 48 pt Material icon button. */
+/** A 48 pt Material icon button; the tonal one is a 40 pt secondary-container circle. */
 export function IconButton({
   icon,
   label,
   onPress,
   variant = 'standard',
+  color,
   disabled = false,
   testID,
 }: IconButtonProps) {
@@ -44,17 +45,16 @@ export function IconButton({
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: tonal
-          ? colors.primaryContainer
+          ? colors.secondaryContainer
           : pressed
             ? withAlpha(colors.onSurface, 0.08)
             : 'transparent',
         opacity: disabled ? 0.38 : pressed && tonal ? 0.85 : 1,
       })}
     >
-      <MaterialIcons
+      <Icon
         name={icon}
-        size={24}
-        color={tonal ? colors.onPrimaryContainer : colors.onSurfaceVariant}
+        color={color ?? (tonal ? colors.onSecondaryContainer : colors.onSurfaceVariant)}
       />
     </Pressable>
   );

@@ -1,11 +1,14 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { ActivityIndicator, View } from 'react-native';
 
-import { AppText, spacing, useTheme } from '@/ui';
+import { AppText, useTheme } from '@/ui';
+import { Icon } from '@/ui/Icon';
 
-/** The Flutter app's loading screen while the account's data loads. */
+/**
+ * The Flutter app's loading screen while the account's data loads. Its icon has ThemeData's
+ * default icon colour (black at 87%, white in dark mode), not a scheme colour.
+ */
 export function SplashView() {
-  const { colors } = useTheme();
+  const { colors, dark } = useTheme();
   return (
     <View
       accessibilityLabel="Loading"
@@ -14,13 +17,14 @@ export function SplashView() {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        gap: spacing.md,
         backgroundColor: colors.background,
       }}
     >
-      <MaterialIcons name="fitness-center" size={44} color={colors.primary} />
-      <AppText style={{ fontSize: 22, fontWeight: '700', letterSpacing: 4 }}>LIFT CYCLE</AppText>
-      <ActivityIndicator color={colors.primary} />
+      <Icon name="fitness_center_rounded" size={44} color={dark ? '#FFFFFF' : '#000000DD'} />
+      <AppText style={{ marginTop: 20, fontSize: 22, fontWeight: '700', letterSpacing: 4 }}>
+        LIFT CYCLE
+      </AppText>
+      <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} />
     </View>
   );
 }

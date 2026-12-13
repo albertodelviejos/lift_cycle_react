@@ -1,15 +1,13 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { AppText } from './AppText';
 import { BottomSheet } from './BottomSheet';
 import { Button } from './Button';
-import { FieldFrame } from './SelectField';
+import { Icon, type IconName } from './Icon';
+import { FIELD, InputDecorator } from './InputDecorator';
 import { spacing, useTheme } from './theme';
-
-type IconName = React.ComponentProps<typeof MaterialIcons>['name'];
 
 export interface DateFieldProps {
   label: string;
@@ -44,28 +42,41 @@ export function DateField({
   const [draft, setDraft] = useState<Date | null>(null);
 
   return (
-    <View style={{ gap: spacing.xs }}>
-      <AppText variant="labelMedium" color="onSurfaceVariant">
-        {label}
-      </AppText>
-      <FieldFrame
+    <View>
+      <Pressable
+        accessibilityRole="button"
         accessibilityLabel={`${label}, ${display}${hint ? `, ${hint}` : ''}`}
+        accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={() => {
           setDraft(value ?? initial);
         }}
-        {...(icon ? { icon } : {})}
-        trailing={<MaterialIcons name="calendar-month" size={24} color={colors.primary} />}
       >
-        <AppText variant="bodyMedium" style={{ flex: 1 }}>
-          {display}
-        </AppText>
-        {hint ? (
-          <AppText variant="bodySmall" color="onSurfaceVariant">
-            {hint}
-          </AppText>
-        ) : null}
-      </FieldFrame>
+        {/* Flutter's InputDecorator around a row: the label always floats. */}
+        <InputDecorator label={label} floated disabled={disabled} icon={icon}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingVertical: FIELD.padding,
+            }}
+          >
+            <AppText variant="bodyMedium" style={{ flex: 1 }}>
+              {display}
+            </AppText>
+            {hint ? (
+              <AppText variant="bodySmall" color="onSurfaceVariant">
+                {hint}
+              </AppText>
+            ) : null}
+            <Icon
+              name="calendar_month_outlined"
+              color={colors.primary}
+              style={{ marginLeft: spacing.sm }}
+            />
+          </View>
+        </InputDecorator>
+      </Pressable>
       <BottomSheet
         visible={draft !== null}
         onClose={() => {

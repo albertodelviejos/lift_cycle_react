@@ -10,12 +10,18 @@ export interface ScreenProps extends ScrollViewProps {
   actions?: React.ReactNode;
   /** A bar that handles the top safe area itself, such as `AppBar`. Replaces `title`. */
   header?: React.ReactNode;
+  /**
+   * Centres the content vertically with 24 pt padding, like Flutter's
+   * `SafeArea(Center(SingleChildScrollView(padding: 24)))`; it scrolls when it doesn't fit.
+   */
+  centered?: boolean;
 }
 
 export function Screen({
   title,
   actions,
   header,
+  centered = false,
   children,
   contentContainerStyle,
   ...props
@@ -34,9 +40,7 @@ export function Screen({
       {header === undefined && title !== undefined ? (
         <View
           style={{
-            // Grows when a large-text title wraps.
-            minHeight: 72,
-            paddingVertical: 8,
+            height: 72,
             paddingHorizontal: 20,
             flexDirection: 'row',
             alignItems: 'center',
@@ -52,7 +56,14 @@ export function Screen({
         automaticallyAdjustKeyboardInsets
         {...props}
         contentContainerStyle={[
-          { padding: spacing.md, paddingBottom: spacing.xl + insets.bottom, gap: spacing.md },
+          centered
+            ? {
+                flexGrow: 1,
+                justifyContent: 'center',
+                padding: spacing.lg,
+                paddingBottom: spacing.lg + insets.bottom,
+              }
+            : { padding: spacing.md, paddingBottom: spacing.xl + insets.bottom, gap: spacing.md },
           contentContainerStyle,
         ]}
       >
