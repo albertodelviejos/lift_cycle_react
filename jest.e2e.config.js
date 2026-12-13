@@ -9,6 +9,9 @@ module.exports = {
   ...base,
   testPathIgnorePatterns: ['/node_modules/', '/ios/', '/android/'],
   testMatch: ['<rootDir>/e2e/**/*.e2e.ts'],
+  testEnvironment: '<rootDir>/e2e/environment.js',
   testTimeout: 30000,
   maxWorkers: 1,
+  // supabase-js keeps timers for a client's lifetime; don't wait for them after the run.
+  forceExit: true,
 };

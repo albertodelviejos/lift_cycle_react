@@ -30,12 +30,16 @@ const env = parseEnv({
 
 if (email === '' || password === '') throw new Error('Set E2E_EMAIL and E2E_PASSWORD.');
 
+/** Node's fetch, from e2e/environment.js (Expo's fetch is stubbed in Jest). */
+const nodeFetch = (globalThis as { __NODE_FETCH__?: typeof fetch }).__NODE_FETCH__;
+if (!nodeFetch) throw new Error('Run with jest.e2e.config.js (npm run e2e:account).');
+
 function newClient(sessionStore: KeyValueStore): AppSupabaseClient {
   return createSupabaseClient({
     url: env.supabaseUrl,
     anonKey: env.supabaseAnonKey,
     storage: memorySessionStorage(sessionStore),
-    fetch: globalThis.fetch,
+    fetch: nodeFetch,
     autoRefreshToken: false,
   });
 }
@@ -72,14 +76,16 @@ describeVerify('phase 2 on the real backend', () => {
   });
 
   it('seeds the starter program once', async () => {
-    const cache = new QueryClient({
-      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
-    });
-    await expect(runStarterBootstrap(client, cache, userId)).resolves.toBe(true);
-    await expect(runStarterBootstrap(client, new QueryClient(), userId)).resolves.toBe(false);
+    // A re-run after a partial run finds the account already seeded: the RPC then returns false.
+    const empty =
+      (await fetchExercises(client, userId)).length === 0 &&
+      (await fetchPrograms(client, userId)).length === 0;
+    const cache = () =>
+      new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    await expect(runStarterBootstrap(client, cache(), userId)).resolves.toBe(empty);
+    await expect(runStarterBootstrap(client, cache(), userId)).resolves.toBe(false);
     expect(activeProgram(await fetchPrograms(client, userId))?.name).toBe('Full Body (starter)');
     expect((await fetchExercises(client, userId)).length).toBeGreaterThan(0);
-    cache.clear();
   });
 
   it('saves the profile without touching the email or the unit', async () => {
@@ -102,15 +108,22 @@ describeVerify('phase 2 on the real backend', () => {
   });
 
   it("writes today's body metric, then updates the same row", async () => {
-    await upsertTodayMetric(client, userId, [], { weight: 80, bodyFat: 18, steps: 5000 });
+    const today = localDateKey(new Date());
+    const isToday = (row: { date: string }) => dateKeyOf(row.date) === today;
     let metrics = await fetchBodyMetrics(client, userId);
-    expect(metrics).toHaveLength(1);
-    expect(dateKeyOf(metrics[0]?.date ?? '')).toBe(localDateKey(new Date()));
+    await upsertTodayMetric(client, userId, metrics, { weight: 80, bodyFat: 18, steps: 5000 });
+    metrics = await fetchBodyMetrics(client, userId);
+    expect(metrics.filter(isToday)).toHaveLength(1);
 
     await upsertTodayMetric(client, userId, metrics, { weight: 81, bodyFat: null, steps: null });
     metrics = await fetchBodyMetrics(client, userId);
-    expect(metrics).toHaveLength(1);
-    expect(metrics[0]).toMatchObject({ weight: 81, body_fat: 18, steps: 5000, source: 'manual' });
+    expect(metrics.filter(isToday)).toHaveLength(1);
+    expect(metrics.find(isToday)).toMatchObject({
+      weight: 81,
+      body_fat: 18,
+      steps: 5000,
+      source: 'manual',
+    });
   });
 
   it('converts weights on the server when switching kg → lb → kg', async () => {
