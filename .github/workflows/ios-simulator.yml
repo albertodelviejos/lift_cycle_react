@@ -90,7 +90,9 @@ jobs:
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/LiftCycle.app
 
       - name: Run the Maestro flows in light, dark and large-text mode
+        # Every mode runs even if one fails, so a run always leaves all the screenshots it can.
         run: |
+          failed=''
           for mode in light dark large; do
             if [ "$mode" = large ]; then
               xcrun simctl ui "$UDID" appearance light
@@ -101,8 +103,12 @@ jobs:
             maestro --device "$UDID" test .maestro \
               --env APPEARANCE="$mode" \
               --test-output-dir "artifacts/$mode" \
-              --format junit --output "artifacts/$mode/report.xml"
+              --format junit --output "artifacts/$mode/report.xml" || failed="$failed $mode"
           done
+          if [ -n "$failed" ]; then
+            echo "::error::Maestro flows failed in:$failed"
+            exit 1
+          fi
 
       - name: Collect screenshots
         if: always()
