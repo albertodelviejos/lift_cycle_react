@@ -77,6 +77,11 @@ describe('register', () => {
     backend.on('POST', '/auth/v1/signup', { body: account });
     const user = userEvent.setup();
     await renderApp(services, { initialUrl: '/register' });
+    // At large text sizes the title shrinks to fit instead of showing "Create…".
+    expect(screen.getByRole('header', { name: 'Create account' })).toHaveProp(
+      'adjustsFontSizeToFit',
+      true,
+    );
 
     await user.type(screen.getByTestId('register-email'), 'new@example.test');
     await user.type(screen.getByTestId('register-password'), 'secret-password');

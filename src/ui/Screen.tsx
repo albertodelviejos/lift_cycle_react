@@ -41,7 +41,15 @@ export function Screen({
             justifyContent: 'space-between',
           }}
         >
-          <AppText variant="headlineMedium" accessibilityRole="header" numberOfLines={1}>
+          <AppText
+            variant="headlineMedium"
+            accessibilityRole="header"
+            numberOfLines={1}
+            // With very large text the title shrinks to fit its line instead of being cut off.
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            style={{ flexShrink: 1 }}
+          >
             {title}
           </AppText>
           {actions}

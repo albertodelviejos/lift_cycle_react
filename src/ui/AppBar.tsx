@@ -36,6 +36,9 @@ export function AppBar({ title, back = true }: { title: string; back?: boolean }
           variant="headlineMedium"
           accessibilityRole="header"
           numberOfLines={1}
+          // With very large text the title shrinks to fit its line instead of being cut off.
+          adjustsFontSizeToFit
+          minimumFontScale={0.5}
           style={{ flex: 1 }}
         >
           {title}
