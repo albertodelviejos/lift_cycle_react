@@ -43,6 +43,24 @@ export interface InputDecoratorProps {
 }
 
 /**
+ * The widest the label may be before it is cut with an ellipsis, as Flutter's _RenderDecoration
+ * computes it: the field less the border's gap padding (4 pt) on each side, the prefix icon (or
+ * the content padding) and the suffix icon (or the content padding). Floating, the suffix no longer
+ * counts and the label may be 1/0.75 wider, since it is drawn at 75%.
+ */
+export function maxLabelWidth(
+  fieldWidth: number,
+  floated: boolean,
+  hasIcon: boolean,
+  hasSuffix: boolean,
+): number {
+  const start = hasIcon ? FIELD.prefixBox : FIELD.padding;
+  const end = hasSuffix && !floated ? FIELD.suffixBox : FIELD.padding;
+  const width = Math.max(0, fieldWidth - (GAP_PADDING * 2 + start + end));
+  return floated ? width / FLOAT_SCALE : width;
+}
+
+/**
  * Flutter's filled, outlined InputDecorator (theme.dart's inputDecorationTheme): radius 14,
  * outline 1 pt (2 pt and primary on focus, error colour with an error), a translucent fill, and a
  * label that sits inside the empty field and floats onto the top border, cutting a gap in it.
@@ -61,7 +79,7 @@ export function InputDecorator({
   const { colors } = useTheme();
   const [progress] = useState(() => new Animated.Value(floated ? 1 : 0));
   const [labelSize, setLabelSize] = useState<{ width: number; height: number } | null>(null);
-  const [boxHeight, setBoxHeight] = useState<number | null>(null);
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
 
   useEffect(() => {
     Animated.timing(progress, {
@@ -91,7 +109,8 @@ export function InputDecorator({
   // centred on the top border.
   const restX = icon ? FIELD.prefixBox + FIELD.prefixGap : FIELD.inset;
   const lineHeight = labelSize?.height ?? typography.bodyLarge.lineHeight;
-  const height = boxHeight ?? FIELD.padding * 2 + lineHeight;
+  const height = box?.height ?? FIELD.padding * 2 + lineHeight;
+  const labelMaxWidth = box ? maxLabelWidth(box.width, floated, Boolean(icon), Boolean(suffix)) : 0;
   const restTop = (height - lineHeight) / 2;
   const labelTransform = [
     {
@@ -117,8 +136,8 @@ export function InputDecorator({
       <View>
         <View
           onLayout={(event: LayoutChangeEvent) => {
-            const measured = event.nativeEvent.layout.height;
-            if (measured !== boxHeight) setBoxHeight(measured);
+            const { width, height } = event.nativeEvent.layout;
+            if (box?.width !== width || box.height !== height) setBox({ width, height });
           }}
           style={{
             flexDirection: 'row',
@@ -190,7 +209,7 @@ export function InputDecorator({
               position: 'absolute',
               top: restTop,
               left: restX,
-              maxWidth: '80%',
+              ...(box ? { maxWidth: labelMaxWidth } : { opacity: 0 }),
               color: labelColor,
               transformOrigin: 'left center',
               transform: labelTransform,

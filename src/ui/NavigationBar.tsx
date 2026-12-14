@@ -80,10 +80,14 @@ export function NavigationBar({
                 color={focused ? colors.onSecondaryContainer : colors.onSurfaceVariant}
               />
             </View>
+            {/* theme.dart gives the labels `labelSmall` at w600, read before Flutter adds the
+                type scale's sizes, so only the weight and the onSurface colour (for every tab)
+                apply, on the bar's bodyMedium: 14 pt, letter spacing 0.25. */}
             <AppText
-              variant="labelSmall"
-              color={focused ? 'onSurface' : 'onSurfaceVariant'}
+              variant="bodyMedium"
+              color="onSurface"
               maxFontSizeMultiplier={MAX_LABEL_FONT_SCALE}
+              style={{ fontWeight: '600' }}
             >
               {label}
             </AppText>

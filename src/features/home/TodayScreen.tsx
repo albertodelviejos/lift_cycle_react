@@ -44,7 +44,14 @@ export function TodayScreen() {
           testID="open-settings"
         />
       </View>
-      <Card style={{ padding: spacing.lg, gap: spacing.sm }}>
+      {/* With no program Flutter's card is as wide as its text: its column aligns to the start. */}
+      <Card
+        style={{
+          padding: spacing.lg,
+          gap: spacing.sm,
+          alignSelf: program ? 'stretch' : 'flex-start',
+        }}
+      >
         {program ? (
           <>
             <AppText variant="labelSmall" style={{ letterSpacing: 2, color: colors.primary }}>

@@ -8,6 +8,7 @@ import { createMemoryStore } from '@/lib/storage/kv';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { iconGlyphs } from './iconGlyphs';
+import { maxLabelWidth } from './InputDecorator';
 import { Switch } from './Switch';
 import { TextField } from './TextField';
 import { darkTheme, lightTheme, withAlpha } from './theme';
@@ -127,5 +128,18 @@ describe('login screen', () => {
     expect(await screen.findByRole('header', { name: 'Lift Cycle' })).toBeOnTheScreen();
     expect(screen.getByText('Welcome back')).toBeOnTheScreen();
     expect(screen.getByTestId('login-submit')).toBeOnTheScreen();
+  });
+});
+
+describe('field label width', () => {
+  it("cuts the resting label where Flutter's InputDecorator does", () => {
+    // Settings' half-width Height field: 161 pt less 4 + 4 gap padding, the 48 pt icon and 16 pt
+    // padding leaves 89 pt, so "Height (cm)" ends in an ellipsis as in Flutter.
+    expect(maxLabelWidth(161, false, true, false)).toBe(89);
+    // The password eye takes its 48 pt box while the label rests in the field...
+    expect(maxLabelWidth(306, false, true, true)).toBe(306 - 8 - 48 - 48);
+    // ...but not once it floats, drawn at 75%.
+    expect(maxLabelWidth(306, true, true, true)).toBeCloseTo((306 - 8 - 48 - 16) / 0.75);
+    expect(maxLabelWidth(200, false, false, false)).toBe(200 - 8 - 16 - 16);
   });
 });
