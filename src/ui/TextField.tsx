@@ -4,6 +4,7 @@ import { TextInput, type TextInputInstance, type TextInputProps } from 'react-na
 import { type IconName } from './Icon';
 import { IconButton } from './IconButton';
 import { FIELD, FieldSuffix, InputDecorator } from './InputDecorator';
+import { correctTextStyle, useFlutterTextScale, useTextScaleCorrection } from './textScale';
 import { typography, useTheme } from './theme';
 
 export interface TextFieldProps extends TextInputProps {
@@ -35,6 +36,8 @@ export function TextField({
   ...props
 }: TextFieldProps) {
   const { colors } = useTheme();
+  const textScale = useFlutterTextScale();
+  const correction = useTextScaleCorrection();
   const [focused, setFocused] = useState(false);
   const hasText = (value ?? defaultValue ?? '') !== '';
 
@@ -78,19 +81,23 @@ export function TextField({
           onBlur?.(event);
         }}
         // bodyLarge without its line height: a one-line iOS text field centres its text, and a
-        // line height can shift it. The minimum height keeps Flutter's 23 pt line.
-        style={[
-          {
-            fontSize: typography.bodyLarge.fontSize,
-            fontWeight: typography.bodyLarge.fontWeight,
-            letterSpacing: typography.bodyLarge.letterSpacing,
-            color: colors.onSurface,
-            paddingVertical: FIELD.padding,
-            paddingHorizontal: 0,
-            minHeight: typography.bodyLarge.lineHeight + FIELD.padding * 2,
-          },
-          style,
-        ]}
+        // line height can shift it. The minimum height keeps Flutter's 23 pt line, scaled with
+        // the text as Flutter's is.
+        style={correctTextStyle(
+          [
+            {
+              fontSize: typography.bodyLarge.fontSize,
+              fontWeight: typography.bodyLarge.fontWeight,
+              letterSpacing: typography.bodyLarge.letterSpacing,
+              color: colors.onSurface,
+              paddingVertical: FIELD.padding,
+              paddingHorizontal: 0,
+              minHeight: typography.bodyLarge.lineHeight * textScale + FIELD.padding * 2,
+            },
+            style,
+          ],
+          correction,
+        )}
       />
     </InputDecorator>
   );

@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, View, type LayoutChangeEvent } from 'reac
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
+import { correctTextStyle, useTextScaleCorrection } from './textScale';
 import { radius, typography, useTheme, withAlpha } from './theme';
 
 /** Flutter's InputDecorator geometry (Material 3, theme.dart's contentPadding of 16). */
@@ -70,6 +71,7 @@ export function InputDecorator({
     }).start();
   }, [floated, progress]);
 
+  const labelStyle = correctTextStyle(typography.bodyLarge, useTextScaleCorrection());
   const hasError = Boolean(error);
   const borderWidth = focused ? 2 : 1;
   const borderColor = hasError
@@ -183,7 +185,7 @@ export function InputDecorator({
             }
           }}
           style={[
-            typography.bodyLarge,
+            labelStyle,
             {
               position: 'absolute',
               top: restTop,

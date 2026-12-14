@@ -87,11 +87,27 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          # Skip the keyboard's one-time "slide to type" tip, which covers the bottom of screenshots.
+          for key in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do
+            xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences "$key" -bool true || true
+          done
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/LiftCycle.app
 
       - name: Run the Maestro flows in light, dark and large-text mode
-        # Every mode runs even if one fails, so a run always leaves all the screenshots it can.
+        # Maestro's XCTest driver can take minutes to start on a fresh simulator, and has lost the
+        # device on its first flows: it is started once first, and a mode that fails is run once
+        # more. Every mode runs even if one fails, so a run leaves all the screenshots it can.
         run: |
+          for attempt in 1 2 3; do
+            maestro --device "$UDID" hierarchy > /dev/null && break
+            echo "::warning::Maestro's driver did not start (attempt $attempt)"
+          done || true
+          run_flows() {
+            maestro --device "$UDID" test .maestro \
+              --env APPEARANCE="$1" \
+              --test-output-dir "artifacts/$1" \
+              --format junit --output "artifacts/$1/report.xml"
+          }
           failed=''
           for mode in light dark large; do
             if [ "$mode" = large ]; then
@@ -100,10 +116,9 @@ jobs:
             else
               xcrun simctl ui "$UDID" appearance "$mode"
             fi
-            maestro --device "$UDID" test .maestro \
-              --env APPEARANCE="$mode" \
-              --test-output-dir "artifacts/$mode" \
-              --format junit --output "artifacts/$mode/report.xml" || failed="$failed $mode"
+            run_flows "$mode" ||
+              { echo "::warning::Maestro flows failed in $mode mode; running them once more"; run_flows "$mode"; } ||
+              failed="$failed $mode"
           done
           if [ -n "$failed" ]; then
             echo "::error::Maestro flows failed in:$failed"

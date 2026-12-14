@@ -1,5 +1,6 @@
 import { Text, type TextProps } from 'react-native';
 
+import { correctTextStyle, useTextScaleCorrection } from './textScale';
 import { typography, useTheme, type ColorName, type TypographyVariant } from './theme';
 
 export interface AppTextProps extends TextProps {
@@ -17,15 +18,20 @@ export function AppText({
   ...props
 }: AppTextProps) {
   const { colors } = useTheme();
+  // Flutter's text scale for the accessibility sizes (see textScale.ts).
+  const correction = useTextScaleCorrection(props.maxFontSizeMultiplier ?? undefined);
   return (
     <Text
       {...props}
-      style={[
-        typography[variant],
-        { color: colors[color] },
-        tabular && { fontVariant: ['tabular-nums'] },
-        style,
-      ]}
+      style={correctTextStyle(
+        [
+          typography[variant],
+          { color: colors[color] },
+          tabular && { fontVariant: ['tabular-nums'] },
+          style,
+        ],
+        props.allowFontScaling === false ? 1 : correction,
+      )}
     />
   );
 }

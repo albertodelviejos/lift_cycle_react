@@ -118,6 +118,10 @@ the screenshots.
   render uses Roboto for San Francisco, so only text widths may differ.
 - Flutter uses Material widgets on iOS too (switch, dropdown, text fields):
   copy those, not the iOS controls, unless docs/PLAN.md §10 lists a deviation.
+- At the accessibility text sizes React Native scales text more than Flutter
+  (2.643× against 2.353× at the simulator's large-text mode). `AppText` and
+  `TextField` correct it (`src/ui/textScale.ts`); other text must go through
+  `AppText` or `correctTextStyle`.
 - `test/`: Jest setup, `fakeSupabase.ts` (fake backend at the `fetch` level,
   behind the real supabase-js), `fixtures.ts` (rows, `signedInClient`),
   `renderApp.tsx` (the real routes and providers on fake services).
