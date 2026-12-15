@@ -10,25 +10,29 @@ The full plan, contracts and phases are in [docs/PLAN.md](docs/PLAN.md).
 Node 22 is required (`.nvmrc`). On this machine it lives in `~/.local/node22`:
 prefix commands with `export PATH=/root/.local/node22/bin:$PATH &&`.
 
-| Command                                         | What it does                                                                                                                                                                   |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run check`                                 | Everything CI runs on Linux: lint, format check, typecheck, Jest, secrets scan                                                                                                 |
-| `npm run lint`                                  | ESLint (type-aware, zero warnings)                                                                                                                                             |
-| `npm run typecheck`                             | `tsc --noEmit`                                                                                                                                                                 |
-| `npm test`                                      | Jest (jest-expo, iOS preset)                                                                                                                                                   |
-| `npm run format`                                | Prettier, writing changes                                                                                                                                                      |
-| `npm run check:secrets`                         | Fails if a key, `.env` or signing file is tracked                                                                                                                              |
-| `npx expo-doctor`                               | Dependency and config checks                                                                                                                                                   |
-| `npx expo prebuild -p ios --no-install --clean` | Generates `ios/` (ignored) to prove the config plugins work                                                                                                                    |
-| `npx expo install <pkg>`                        | Add dependencies (picks SDK-compatible versions). Never plain `npm install <pkg>` for Expo/RN packages                                                                         |
-| `scripts/flutter-reference/render.sh`           | Renders the Flutter screens at iPhone 17 Pro size into `artifacts/flutter-reference/` (`FLUTTER=/opt/flutter/bin/flutter` here)                                                |
-| `scripts/web-gallery/render.sh`                 | Renders our screens in Chromium at the same size on the test fakes into `artifacts/web-gallery/`, next to the Flutter renders in `compare/` (`FLUTTER_ROOT=/opt/flutter` here) |
-| `python3 scripts/icon-font/build.py`            | Rebuilds the icon font after adding a Flutter icon name to `scripts/icon-font/icons.txt`                                                                                       |
+| Command                                         | What it does                                                                                                                                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`                                 | Everything CI runs on Linux: lint, format check, typecheck, Jest, secrets scan                                                                                                    |
+| `npm run lint`                                  | ESLint (type-aware, zero warnings)                                                                                                                                                |
+| `npm run typecheck`                             | `tsc --noEmit`                                                                                                                                                                    |
+| `npm test`                                      | Jest (jest-expo, iOS preset)                                                                                                                                                      |
+| `npm run format`                                | Prettier, writing changes                                                                                                                                                         |
+| `npm run check:secrets`                         | Fails if a key, `.env` or signing file is tracked                                                                                                                                 |
+| `npx expo-doctor`                               | Dependency and config checks                                                                                                                                                      |
+| `npx expo prebuild -p ios --no-install --clean` | Generates `ios/` (ignored) to prove the config plugins work                                                                                                                       |
+| `npx expo install <pkg>`                        | Add dependencies (picks SDK-compatible versions). Never plain `npm install <pkg>` for Expo/RN packages                                                                            |
+| `scripts/flutter-reference/render.sh`           | Renders the Flutter screens at iPhone 17 Pro size into `artifacts/flutter-reference/` (`FLUTTER=/opt/flutter/bin/flutter` here)                                                   |
+| `scripts/web-gallery/render.sh`                 | Renders our screens in Chromium at the same size on the test fakes into `artifacts/web-gallery/`, next to the Flutter renders in `compare/` (`FLUTTER_ROOT=/opt/flutter` here)    |
+| `scripts/ios-simulator/run-local.sh`            | On a Mac with Xcode: the iOS simulator job (build, Maestro flows in light, dark and large text) into `artifacts/ios-simulator/`, without CI; `--flows-only` reuses the last build |
+| `python3 scripts/icon-font/build.py`            | Rebuilds the icon font after adding a Flutter icon name to `scripts/icon-font/icons.txt`                                                                                          |
 
 Run `npm run check` before every commit. This machine has no Xcode: the iOS
 simulator runs in GitHub Actions (`.github/workflows/ios-simulator.yml`, macOS,
-Maestro flows in `.maestro/`). Download its `ios-simulator` artifact to review
-the screenshots.
+Maestro flows in `.maestro/`), or on the user's Mac with
+`scripts/ios-simulator/run-local.sh`, which does the same steps. Download the
+job's `ios-simulator` artifact to review the screenshots. Keep the two in step
+when changing either (the script reads Maestro's pinned version from the
+workflow).
 
 ## Rules
 
