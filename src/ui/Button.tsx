@@ -6,7 +6,8 @@ import { useFlutterTextScale } from './textScale';
 import { radius, useTheme, withAlpha } from './theme';
 
 export interface ButtonPadding {
-  horizontal: number;
+  start: number;
+  end: number;
   vertical: number;
 }
 
@@ -22,7 +23,8 @@ export function scaledPadding(
   at3x: ButtonPadding,
 ): ButtonPadding {
   const lerp = (a: ButtonPadding, b: ButtonPadding, t: number) => ({
-    horizontal: a.horizontal + (b.horizontal - a.horizontal) * t,
+    start: a.start + (b.start - a.start) * t,
+    end: a.end + (b.end - a.end) * t,
     vertical: a.vertical + (b.vertical - a.vertical) * t,
   });
   if (scale <= 1) return at1x;
@@ -34,18 +36,30 @@ export function scaledPadding(
 /**
  * theme.dart sets the filled and outlined buttons' padding (22 by 14), but only the text button's
  * minimum size, so that one keeps Flutter's default, which loses its vertical padding as text
- * grows (a 48 pt "Create account" at the largest sizes, not 67).
+ * grows (a 48 pt "Create account" at the largest sizes, not 67). `TextButton.icon` has its own.
  */
-export function textButtonPadding(scale: number): ButtonPadding {
-  return scaledPadding(
-    scale,
-    { horizontal: 12, vertical: 8 },
-    { horizontal: 8, vertical: 0 },
-    { horizontal: 4, vertical: 0 },
-  );
+export function textButtonPadding(scale: number, hasIcon = false): ButtonPadding {
+  return hasIcon
+    ? scaledPadding(
+        scale,
+        { start: 12, end: 16, vertical: 8 },
+        { start: 4, end: 4, vertical: 0 },
+        { start: 4, end: 4, vertical: 0 },
+      )
+    : scaledPadding(
+        scale,
+        { start: 12, end: 12, vertical: 8 },
+        { start: 8, end: 8, vertical: 0 },
+        { start: 4, end: 4, vertical: 0 },
+      );
 }
 
-const FILLED_PADDING: ButtonPadding = { horizontal: 22, vertical: 14 };
+/** The space between a button's icon and label: 8 pt, down to 4 at 2x text, in every variant. */
+export function iconGap(scale: number): number {
+  return 8 - 4 * (Math.min(Math.max(scale, 1), 2) - 1);
+}
+
+const FILLED_PADDING: ButtonPadding = { start: 22, end: 22, vertical: 14 };
 
 export type ButtonVariant = 'filled' | 'outlined' | 'text';
 
@@ -77,7 +91,8 @@ export function Button({
 }: ButtonProps) {
   const { colors } = useTheme();
   const textScale = useFlutterTextScale();
-  const padding = variant === 'text' ? textButtonPadding(textScale) : FILLED_PADDING;
+  const padding =
+    variant === 'text' ? textButtonPadding(textScale, icon !== undefined) : FILLED_PADDING;
   const inactive = disabled === true || loading;
   const foreground = inactive
     ? withAlpha(colors.onSurface, 0.38)
@@ -107,7 +122,8 @@ export function Button({
         minHeight: height ?? (variant === 'text' ? 48 : 52),
         height,
         minWidth: 48,
-        paddingHorizontal: padding.horizontal,
+        paddingStart: padding.start,
+        paddingEnd: padding.end,
         paddingVertical: padding.vertical,
         borderRadius: radius.button,
         backgroundColor: background,
@@ -128,7 +144,7 @@ export function Button({
           </AppText>
         </View>
       ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: iconGap(textScale) }}>
           {icon ? <Icon name={icon} size={18} color={foreground} /> : null}
           <AppText variant="labelLarge" style={{ color: foreground }}>
             {label}

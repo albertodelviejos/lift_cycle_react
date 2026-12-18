@@ -5,7 +5,7 @@ import { useColorScheme } from 'react-native';
 
 import { createMemoryStore } from '@/lib/storage/kv';
 
-import { Button, textButtonPadding } from './Button';
+import { Button, iconGap, textButtonPadding } from './Button';
 import { Icon } from './Icon';
 import { iconGlyphs } from './iconGlyphs';
 import { maxLabelWidth } from './InputDecorator';
@@ -40,14 +40,28 @@ describe('Button', () => {
   });
 
   it("drops a text button's vertical padding as text grows, like Flutter's TextButton", () => {
-    expect(textButtonPadding(1)).toEqual({ horizontal: 12, vertical: 8 });
-    expect(textButtonPadding(1.5)).toEqual({ horizontal: 10, vertical: 4 });
-    expect(textButtonPadding(2)).toEqual({ horizontal: 8, vertical: 0 });
+    expect(textButtonPadding(1)).toEqual({ start: 12, end: 12, vertical: 8 });
+    expect(textButtonPadding(1.5)).toEqual({ start: 10, end: 10, vertical: 4 });
+    expect(textButtonPadding(2)).toEqual({ start: 8, end: 8, vertical: 0 });
     // The simulator's large-text mode: Flutter's 40/17.
     const large = textButtonPadding(40 / 17);
-    expect(large.horizontal).toBeCloseTo(8 - 4 * (40 / 17 - 2));
+    expect(large.start).toBeCloseTo(8 - 4 * (40 / 17 - 2));
+    expect(large.end).toBe(large.start);
     expect(large.vertical).toBe(0);
-    expect(textButtonPadding(3.2)).toEqual({ horizontal: 4, vertical: 0 });
+    expect(textButtonPadding(3.2)).toEqual({ start: 4, end: 4, vertical: 0 });
+  });
+
+  it("spaces a text button with an icon like Flutter's TextButton.icon", async () => {
+    expect(textButtonPadding(1, true)).toEqual({ start: 12, end: 16, vertical: 8 });
+    expect(textButtonPadding(1.5, true)).toEqual({ start: 8, end: 10, vertical: 4 });
+    expect(textButtonPadding(40 / 17, true)).toEqual({ start: 4, end: 4, vertical: 0 });
+    expect([0.8, 1, 1.5, 2, 40 / 17].map(iconGap)).toEqual([8, 8, 6, 4, 4]);
+
+    // React Native's Jest setup reports a font scale of 2.
+    const { rerender } = await render(<Button label="Sign out" variant="text" icon="logout" />);
+    expect(screen.getByRole('button')).toHaveStyle({ paddingStart: 4, paddingEnd: 4 });
+    await rerender(<Button label="Sign out" variant="text" />);
+    expect(screen.getByRole('button')).toHaveStyle({ paddingStart: 8, paddingEnd: 8 });
   });
 });
 
@@ -140,6 +154,24 @@ describe('login screen', () => {
     expect(screen.getByText('Welcome back')).toBeOnTheScreen();
     expect(screen.getByTestId('login-submit')).toBeOnTheScreen();
   });
+});
+
+describe('app bar', () => {
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)(
+    "draws the back arrow in theme.dart's onSurface in %s mode",
+    async (scheme, theme) => {
+      jest.mocked(useColorScheme).mockReturnValue(scheme);
+      const supabase = createTestClient(createFakeBackend());
+      await renderApp({ supabase, store: createMemoryStore() }, { initialUrl: '/register' });
+      const back = await screen.findByRole('button', { name: 'Back' });
+      expect(within(back).getByText(glyph('arrow_back'))).toHaveStyle({
+        color: theme.colors.onSurface,
+      });
+    },
+  );
 });
 
 describe('field label width', () => {

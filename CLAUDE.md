@@ -126,8 +126,10 @@ workflow).
   our screens with React Native Web, Roboto included, so positions should
   match to within a point (measure them; anti-aliasing accounts for ±0.5 pt).
   Add a new screen's states to `capture.mjs` and, if it needs data, its fake
-  routes to `GalleryRoot.tsx`. The web can't show iOS text scaling, native
-  controls or the keyboard: check those in the simulator screenshots.
+  routes to `GalleryRoot.tsx`. Compare the colours too, not only positions.
+  The web can't show iOS text scaling, native controls or the keyboard, and
+  draws translucent gradients (the sign-in header) differently from iOS: check
+  those in the simulator screenshots.
 - Flutter uses Material widgets on iOS too (switch, dropdown, text fields):
   copy those, not the iOS controls, unless docs/PLAN.md §10 lists a deviation.
 - At the accessibility text sizes React Native scales text more than Flutter

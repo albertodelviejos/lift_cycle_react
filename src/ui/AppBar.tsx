@@ -28,6 +28,8 @@ export function AppBar({ title, back = true }: { title: string; back?: boolean }
           <IconButton
             icon="arrow_back"
             label="Back"
+            // theme.dart's app bar foregroundColor, not the icon buttons' onSurfaceVariant.
+            color={colors.onSurface}
             onPress={() => {
               router.back();
             }}
