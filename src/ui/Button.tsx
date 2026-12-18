@@ -2,7 +2,50 @@ import { ActivityIndicator, Pressable, View, type PressableProps } from 'react-n
 
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
+import { useFlutterTextScale } from './textScale';
 import { radius, useTheme, withAlpha } from './theme';
+
+export interface ButtonPadding {
+  horizontal: number;
+  vertical: number;
+}
+
+/**
+ * Flutter's `ButtonStyleButton.scaledPadding`: a button's default padding at 1x text, moving to
+ * the 2x value as the text scale goes from 1 to 2, then to the 3x value up to 3, and the 3x
+ * value beyond.
+ */
+export function scaledPadding(
+  scale: number,
+  at1x: ButtonPadding,
+  at2x: ButtonPadding,
+  at3x: ButtonPadding,
+): ButtonPadding {
+  const lerp = (a: ButtonPadding, b: ButtonPadding, t: number) => ({
+    horizontal: a.horizontal + (b.horizontal - a.horizontal) * t,
+    vertical: a.vertical + (b.vertical - a.vertical) * t,
+  });
+  if (scale <= 1) return at1x;
+  if (scale < 2) return lerp(at1x, at2x, scale - 1);
+  if (scale < 3) return lerp(at2x, at3x, scale - 2);
+  return at3x;
+}
+
+/**
+ * theme.dart sets the filled and outlined buttons' padding (22 by 14), but only the text button's
+ * minimum size, so that one keeps Flutter's default, which loses its vertical padding as text
+ * grows (a 48 pt "Create account" at the largest sizes, not 67).
+ */
+export function textButtonPadding(scale: number): ButtonPadding {
+  return scaledPadding(
+    scale,
+    { horizontal: 12, vertical: 8 },
+    { horizontal: 8, vertical: 0 },
+    { horizontal: 4, vertical: 0 },
+  );
+}
+
+const FILLED_PADDING: ButtonPadding = { horizontal: 22, vertical: 14 };
 
 export type ButtonVariant = 'filled' | 'outlined' | 'text';
 
@@ -33,6 +76,8 @@ export function Button({
   ...props
 }: ButtonProps) {
   const { colors } = useTheme();
+  const textScale = useFlutterTextScale();
+  const padding = variant === 'text' ? textButtonPadding(textScale) : FILLED_PADDING;
   const inactive = disabled === true || loading;
   const foreground = inactive
     ? withAlpha(colors.onSurface, 0.38)
@@ -62,8 +107,8 @@ export function Button({
         minHeight: height ?? (variant === 'text' ? 48 : 52),
         height,
         minWidth: 48,
-        paddingHorizontal: variant === 'text' ? 12 : 22,
-        paddingVertical: variant === 'text' ? 10 : 14,
+        paddingHorizontal: padding.horizontal,
+        paddingVertical: padding.vertical,
         borderRadius: radius.button,
         backgroundColor: background,
         borderWidth: variant === 'outlined' ? 1 : 0,

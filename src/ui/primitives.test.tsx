@@ -5,7 +5,7 @@ import { useColorScheme } from 'react-native';
 
 import { createMemoryStore } from '@/lib/storage/kv';
 
-import { Button } from './Button';
+import { Button, textButtonPadding } from './Button';
 import { Icon } from './Icon';
 import { iconGlyphs } from './iconGlyphs';
 import { maxLabelWidth } from './InputDecorator';
@@ -37,6 +37,17 @@ describe('Button', () => {
     await user.press(screen.getByRole('button'));
     expect(onPress).not.toHaveBeenCalled();
     expect(screen.getByRole('button')).toBeBusy();
+  });
+
+  it("drops a text button's vertical padding as text grows, like Flutter's TextButton", () => {
+    expect(textButtonPadding(1)).toEqual({ horizontal: 12, vertical: 8 });
+    expect(textButtonPadding(1.5)).toEqual({ horizontal: 10, vertical: 4 });
+    expect(textButtonPadding(2)).toEqual({ horizontal: 8, vertical: 0 });
+    // The simulator's large-text mode: Flutter's 40/17.
+    const large = textButtonPadding(40 / 17);
+    expect(large.horizontal).toBeCloseTo(8 - 4 * (40 / 17 - 2));
+    expect(large.vertical).toBe(0);
+    expect(textButtonPadding(3.2)).toEqual({ horizontal: 4, vertical: 0 });
   });
 });
 

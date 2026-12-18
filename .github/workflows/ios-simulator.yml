@@ -91,6 +91,10 @@ jobs:
           for key in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do
             xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences "$key" -bool true || true
           done
+          # The status bar of the Flutter renders, so screenshots compare side by side.
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active \
+            --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged \
+            --batteryLevel 100 || true
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/LiftCycle.app
 
       - name: Run the Maestro flows in light, dark and large-text mode
