@@ -2,13 +2,13 @@ import { Tabs } from 'expo-router/js-tabs';
 
 import { NavigationBar, type TabIcons } from '@/ui/NavigationBar';
 
-/** The five tabs of the Flutter app, with its labels and Material icons. */
+/** The five tabs of main_navigation.dart, with its labels and icons. */
 const icons: Record<string, TabIcons> = {
-  index: { icon: 'home', selectedIcon: 'home-filled' },
-  programs: { icon: 'fitness-center' },
+  index: { icon: 'home_outlined', selectedIcon: 'home_rounded' },
+  programs: { icon: 'fitness_center_rounded' },
   history: { icon: 'history' },
-  progress: { icon: 'insights' },
-  food: { icon: 'restaurant-menu' },
+  progress: { icon: 'insights_rounded' },
+  food: { icon: 'restaurant_menu' },
 };
 
 export default function TabsLayout() {

@@ -1,0 +1,52 @@
+appId: com.flutterlab.liftcycle.rn
+name: Sign-in and sign-up forms check their fields
+---
+# CI builds against a placeholder project, so these steps never reach a server.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: 'Welcome back'
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: 'login-submit'
+- tapOn:
+    id: 'login-submit'
+- assertVisible: 'Enter your email'
+- assertVisible: 'Enter your password'
+- takeScreenshot: login-errors-${APPEARANCE}
+- scrollUntilVisible:
+    element: 'Create account'
+- tapOn: 'Create account'
+- extendedWaitUntil:
+    visible: 'Start your cycle'
+    timeout: 10000
+- takeScreenshot: register-${APPEARANCE}
+- scrollUntilVisible:
+    element:
+      id: 'register-submit'
+- tapOn:
+    id: 'register-submit'
+- assertVisible: 'Enter a password'
+- assertVisible: 'Confirm password'
+- takeScreenshot: register-errors-${APPEARANCE}
+- tapOn: 'Back'
+- assertVisible: 'Welcome back'
+# Floating labels: one field filled, the other focused. Simulator screenshots leave out secure
+# text, so the eye is tapped first and the password shows as plain text. This runs last, with no
+# taps after typing, because Maestro can't dismiss the iOS keyboard.
+- scrollUntilVisible:
+    element: 'Show password'
+    direction: UP
+- tapOn: 'Show password'
+- assertVisible: 'Hide password'
+- scrollUntilVisible:
+    element:
+      id: 'login-email'
+    direction: UP
+- tapOn:
+    id: 'login-email'
+- inputText: 'alex@example.test'
+- pressKey: Enter
+- inputText: 'secret'
+- takeScreenshot: login-filled-${APPEARANCE}

@@ -10,22 +10,29 @@ The full plan, contracts and phases are in [docs/PLAN.md](docs/PLAN.md).
 Node 22 is required (`.nvmrc`). On this machine it lives in `~/.local/node22`:
 prefix commands with `export PATH=/root/.local/node22/bin:$PATH &&`.
 
-| Command                                         | What it does                                                                                           |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `npm run check`                                 | Everything CI runs on Linux: lint, format check, typecheck, Jest, secrets scan                         |
-| `npm run lint`                                  | ESLint (type-aware, zero warnings)                                                                     |
-| `npm run typecheck`                             | `tsc --noEmit`                                                                                         |
-| `npm test`                                      | Jest (jest-expo, iOS preset)                                                                           |
-| `npm run format`                                | Prettier, writing changes                                                                              |
-| `npm run check:secrets`                         | Fails if a key, `.env` or signing file is tracked                                                      |
-| `npx expo-doctor`                               | Dependency and config checks                                                                           |
-| `npx expo prebuild -p ios --no-install --clean` | Generates `ios/` (ignored) to prove the config plugins work                                            |
-| `npx expo install <pkg>`                        | Add dependencies (picks SDK-compatible versions). Never plain `npm install <pkg>` for Expo/RN packages |
+| Command                                         | What it does                                                                                                                                                                      |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run check`                                 | Everything CI runs on Linux: lint, format check, typecheck, Jest, secrets scan                                                                                                    |
+| `npm run lint`                                  | ESLint (type-aware, zero warnings)                                                                                                                                                |
+| `npm run typecheck`                             | `tsc --noEmit`                                                                                                                                                                    |
+| `npm test`                                      | Jest (jest-expo, iOS preset)                                                                                                                                                      |
+| `npm run format`                                | Prettier, writing changes                                                                                                                                                         |
+| `npm run check:secrets`                         | Fails if a key, `.env` or signing file is tracked                                                                                                                                 |
+| `npx expo-doctor`                               | Dependency and config checks                                                                                                                                                      |
+| `npx expo prebuild -p ios --no-install --clean` | Generates `ios/` (ignored) to prove the config plugins work                                                                                                                       |
+| `npx expo install <pkg>`                        | Add dependencies (picks SDK-compatible versions). Never plain `npm install <pkg>` for Expo/RN packages                                                                            |
+| `scripts/flutter-reference/render.sh`           | Renders the Flutter screens at iPhone 17 Pro size into `artifacts/flutter-reference/` (`FLUTTER=/opt/flutter/bin/flutter` here)                                                   |
+| `scripts/web-gallery/render.sh`                 | Renders our screens in Chromium at the same size on the test fakes into `artifacts/web-gallery/`, next to the Flutter renders in `compare/` (`FLUTTER_ROOT=/opt/flutter` here)    |
+| `scripts/ios-simulator/run-local.sh`            | On a Mac with Xcode: the iOS simulator job (build, Maestro flows in light, dark and large text) into `artifacts/ios-simulator/`, without CI; `--flows-only` reuses the last build |
+| `python3 scripts/icon-font/build.py`            | Rebuilds the icon font after adding a Flutter icon name to `scripts/icon-font/icons.txt`                                                                                          |
 
 Run `npm run check` before every commit. This machine has no Xcode: the iOS
 simulator runs in GitHub Actions (`.github/workflows/ios-simulator.yml`, macOS,
-Maestro flows in `.maestro/`). Download its `ios-simulator` artifact to review
-the screenshots.
+Maestro flows in `.maestro/`), or on the user's Mac with
+`scripts/ios-simulator/run-local.sh`, which does the same steps. Download the
+job's `ios-simulator` artifact to review the screenshots. Keep the two in step
+when changing either (the script reads Maestro's pinned version from the
+workflow).
 
 ## Rules
 
@@ -78,8 +85,15 @@ the screenshots.
 
 ## Code map
 
-- `app/`: expo-router routes, kept thin. `(auth)` and `(app)` groups are
-  guarded by the session in `app/_layout.tsx`.
+- `app/`: expo-router routes, kept thin (most re-export a screen from
+  `src/features`). `(auth)` and `(app)` groups are guarded by the session.
+- `src/root/AppRoot.tsx`: `AppProviders` (services, query cache, session,
+  snackbars) and `RootStack` (the session guard). The query cache is cleared
+  when a signed-in user leaves.
+- Never create `src/app/`: Expo CLI would take it as the routes folder instead
+  of `app/` (`src/root/routesDirectory.test.ts` guards this).
+- `src/lib/services.tsx`: `ServicesProvider` / `useServices()` give screens the
+  Supabase client and the device store, so tests pass fakes.
 - `src/config/env.ts`: validated `EXPO_PUBLIC_*` settings.
 - `src/lib/supabase/`: client (`getSupabase`, `createSupabaseClient`), encrypted
   session storage (AES-GCM key in the Keychain, ciphertext in SQLite), error
@@ -88,17 +102,50 @@ the screenshots.
 - `src/lib/storage/`: SQLite key-value store; per-user keys
   `{kind}:v1:{userId}[:…]` via `userKey`, removed by `wipeUserKeys`.
 - `src/domain/`: pure logic ported from Flutter (no React, no Supabase).
-- `src/features/`: feature APIs, hooks and screens.
+- `src/features/`: feature APIs, hooks and screens. Query keys start with
+  `['user', userId]` (`queryKeys` in `features/account/queries.tsx`);
+  `useUserId()` works inside `(app)`, where `SignedInUserProvider` pins the id.
 - `src/ui/`: theme tokens from Flutter's `theme.dart` and base components.
+  `Icon` takes Flutter's `Icons.*` names and draws them from Flutter's own font
+  (`assets/fonts/LiftCycleIcons.otf`, a subset); never use `@expo/vector-icons`.
+  `TextField`, `SelectField` and `DateField` share `InputDecorator`, Flutter's
+  outlined field with the label that floats onto the border.
 - `test/`: Jest setup, `fakeSupabase.ts` (fake backend at the `fetch` level,
-  behind the real supabase-js), `render.tsx` (providers).
+  behind the real supabase-js), `fixtures.ts` (rows, `signedInClient`),
+  `renderApp.tsx` (the real routes and providers on fake services).
+
+## UI
+
+- The UI must look like the Flutter app on an iPhone, not just follow its
+  structure. Before building or changing a screen, render the Flutter screen
+  with `scripts/flutter-reference/render.sh` (add it to `reference_test.dart`
+  if missing) and copy its measurements; check Flutter's widget source in
+  `/opt/flutter/packages/flutter/lib/src/material` for defaults theme.dart
+  doesn't set.
+- Then compare ours with the render: `scripts/web-gallery/render.sh` draws
+  our screens with React Native Web, Roboto included, so positions should
+  match to within a point (measure them; anti-aliasing accounts for ±0.5 pt).
+  Add a new screen's states to `capture.mjs` and, if it needs data, its fake
+  routes to `GalleryRoot.tsx`. Compare the colours too, not only positions.
+  The web can't show iOS text scaling, native controls or the keyboard, and
+  draws translucent gradients (the sign-in header) differently from iOS: check
+  those in the simulator screenshots.
+- Flutter uses Material widgets on iOS too (switch, dropdown, text fields):
+  copy those, not the iOS controls, unless docs/PLAN.md §10 lists a deviation.
+- At the accessibility text sizes React Native scales text more than Flutter
+  (2.643× against 2.353× at the simulator's large-text mode). `AppText` and
+  `TextField` correct it (`src/ui/textScale.ts`); other text must go through
+  `AppText` or `correctTextStyle`.
 
 ## Testing
 
 - Contract tests use `createFakeBackend()` + `createTestClient()` and assert the
   exact HTTP request (path, query, body), like the Flutter tests' local server.
-- React Native Testing Library 14: `render`, `rerender` and `userEvent` calls
-  are async; `await` them.
+- React Native Testing Library 14: `render`, `rerender`, `fireEvent` and
+  `userEvent` calls are async; `await` them. An un-awaited `fireEvent` leaks
+  its `act` scope and the next test renders nothing.
+- Screen tests use `renderApp(services, { initialUrl })`. Test query clients
+  use `retry: false` and `gcTime: Infinity` so no timers outlive a test.
 - Native modules in Jest: AES runs on expo-crypto's WebCrypto implementation
   (mapped in `jest.config.js`), SecureStore is in memory (`test/setup.ts`),
   storage uses `createMemoryStore()`.

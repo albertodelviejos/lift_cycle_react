@@ -434,6 +434,9 @@ The versions are the ones bundled with Expo SDK 58 (React Native 0.88, React
 | Charts | **victory-native** 44 on **@shopify/react-native-skia** | Maintained, and Skia stays smooth with long histories. Covers line, area, bars and stacked bars (weekly volume by muscle), with press-to-inspect. TypeScript. | react-native-gifted-charts (SVG, slower on long histories, less composable); react-native-chart-kit (unmaintained). |
 | Drag to reorder | **react-native-reorderable-list** | Maintained (Nov 2026) and built on Reanimated and Gesture Handler, which the charts already need. | react-native-draggable-flatlist (no release since May 2025). |
 | Calendar | Our own month grid with **date-fns** 4 | The Flutter calendar is also custom and small; this avoids a large dependency and its styling. | react-native-calendars. |
+| Gradient | **expo-linear-gradient** | The login header's gradient, as in Flutter. | — |
+| Icons | Flutter's **Material Icons font**, cut down to the icons in use (`scripts/icon-font`), embedded with the **expo-font** plugin | The same glyphs and code points as the Flutter app, including the outlined and rounded variants it uses. A few KB. | @expo/vector-icons `MaterialIcons` (an older font without `email_outlined`, `home_rounded` and the like; its filled glyphs look different). |
+| Date picker | **@react-native-community/datetimepicker** | The iOS calendar for the date of birth, in a bottom sheet with Cancel and OK. | — |
 | Validation | **zod** 4 | Validates env, edge-function responses, and stored drafts and queue items when read. | Unchecked casts. |
 | IDs | **expo-crypto** `randomUUID()` | Native UUID v4 with no polyfill. | `uuid` plus `react-native-get-random-values`. |
 | Notifications | **expo-notifications** | Rest timer (one id, replaced on +30 s, cancelled on skip) and daily reminders. | — |
@@ -739,11 +742,15 @@ small ones that don't change behaviour:
 1. **Exercises in the workout detail are ordered** by the session's exercise
    order. In Flutter the order is undefined, and weights print as raw doubles;
    here they are formatted like everywhere else.
-2. **Platform widgets:** React Native has no Material widgets, so screens are
-   built from React Native components styled with `theme.dart` (colours,
-   typography, radii, layout) to look like the Flutter screens in
-   `docs/screenshots`. Date pickers and the share/permission dialogs are the
-   iOS ones.
+2. **Platform widgets:** React Native has no Material widgets, so the Material
+   ones the Flutter app shows on iOS (outlined text fields with floating
+   labels, the switch, the navigation bar) are rebuilt to Flutter's
+   measurements and checked against renders of the Flutter screens
+   (`scripts/flutter-reference`). The date picker and the share/permission
+   dialogs are the iOS ones, and the Sex dropdown opens its options in a
+   bottom sheet instead of Material's popup menu.
+3. **About** opens an iOS alert with the same name, version and text as
+   Flutter's `showAboutDialog`, without its "View licenses" page.
 
 These are kept on purpose, even though they could look like gaps:
 

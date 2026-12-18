@@ -1,7 +1,7 @@
 name: iOS simulator
 
 # Builds the app for the iOS simulator, installs it and runs the Maestro flows in .maestro/ in
-# light and dark mode. Screenshots and reports are uploaded as the "ios-simulator" artifact.
+# light, dark and large-text mode. Screenshots and reports are uploaded as the "ios-simulator" artifact.
 on:
   pull_request:
   workflow_dispatch:
@@ -24,6 +24,8 @@ jobs:
       MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
       MAESTRO_CLI_NO_ANALYTICS: '1'
       MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED: 'true'
+      # Maestro's XCTest driver sometimes needs more than its default to start on a busy runner.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: '300000'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -41,7 +43,20 @@ jobs:
             'EXPO_PUBLIC_SUPABASE_ANON_KEY=ci-placeholder-anon-key-not-real' > .env
 
       - name: Generate the iOS project
-        run: npx expo prebuild --platform ios --clean
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      # Prebuild only warns when `pod install` fails, and the CocoaPods CDN sometimes drops a
+      # request. Install the pods here, retrying, and stop with a clear error if it never works.
+      - name: Install the CocoaPods dependencies
+        working-directory: ios
+        run: |
+          for attempt in 1 2 3; do
+            if pod install --repo-update; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            echo "pod install failed (attempt $attempt of 3); retrying in 30 s"
+            sleep 30
+          done
+          test -d LiftCycle.xcworkspace
 
       # Release embeds the JS bundle, so the app runs without Metro or the dev launcher.
       - name: Build for the simulator
@@ -72,17 +87,47 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          # Skip the keyboard's one-time "slide to type" tip, which covers the bottom of screenshots.
+          for key in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do
+            xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences "$key" -bool true || true
+          done
+          # The status bar of the Flutter renders, so screenshots compare side by side.
+          xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active \
+            --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged \
+            --batteryLevel 100 || true
           xcrun simctl install "$UDID" build/Build/Products/Release-iphonesimulator/LiftCycle.app
 
-      - name: Run the Maestro flows in light and dark mode
+      - name: Run the Maestro flows in light, dark and large-text mode
+        # Maestro's XCTest driver can take minutes to start on a fresh simulator, and has lost the
+        # device on its first flows: it is started once first, and a mode that fails is run once
+        # more. Every mode runs even if one fails, so a run leaves all the screenshots it can.
         run: |
-          for appearance in light dark; do
-            xcrun simctl ui "$UDID" appearance "$appearance"
+          for attempt in 1 2 3; do
+            maestro --device "$UDID" hierarchy > /dev/null && break
+            echo "::warning::Maestro's driver did not start (attempt $attempt)"
+          done || true
+          run_flows() {
             maestro --device "$UDID" test .maestro \
-              --env APPEARANCE="$appearance" \
-              --test-output-dir "artifacts/$appearance" \
-              --format junit --output "artifacts/$appearance/report.xml"
+              --env APPEARANCE="$1" \
+              --test-output-dir "artifacts/$1" \
+              --format junit --output "artifacts/$1/report.xml"
+          }
+          failed=''
+          for mode in light dark large; do
+            if [ "$mode" = large ]; then
+              xcrun simctl ui "$UDID" appearance light
+              xcrun simctl ui "$UDID" content_size accessibility-extra-large
+            else
+              xcrun simctl ui "$UDID" appearance "$mode"
+            fi
+            run_flows "$mode" ||
+              { echo "::warning::Maestro flows failed in $mode mode; running them once more"; run_flows "$mode"; } ||
+              failed="$failed $mode"
           done
+          if [ -n "$failed" ]; then
+            echo "::error::Maestro flows failed in:$failed"
+            exit 1
+          fi
 
       - name: Collect screenshots
         if: always()

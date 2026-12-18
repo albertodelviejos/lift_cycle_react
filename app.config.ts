@@ -22,6 +22,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-dev-client',
     'expo-secure-store',
     'expo-sqlite',
+    // Flutter's Material Icons, cut down to the icons the app uses (scripts/icon-font).
+    ['expo-font', { fonts: ['./assets/fonts/LiftCycleIcons.otf'] }],
     [
       'expo-splash-screen',
       {

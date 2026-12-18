@@ -1,0 +1,45 @@
+# Flutter `Icons.*` names the app uses, one per line. After editing, run
+#   python3 scripts/icon-font/build.py
+# (needs a Flutter SDK, FLUTTER_ROOT or /opt/flutter, and `pip install fonttools`).
+
+# Sign-in and sign-up
+arrow_back
+email_outlined
+error_outline
+fitness_center
+fitness_center_rounded
+lock_outline
+lock_reset_outlined
+login
+person_add_alt_1
+visibility_off_outlined
+visibility_outlined
+
+# Tabs
+history
+home_outlined
+home_rounded
+insights_rounded
+restaurant_menu
+
+# Settings
+arrow_drop_down
+badge_outlined
+cake_outlined
+calendar_month_outlined
+check
+chevron_right
+delete_forever_outlined
+directions_walk_outlined
+height_outlined
+info_outline
+logout
+manage_accounts_outlined
+monitor_weight_outlined
+percent_outlined
+person_outline
+save_outlined
+wc_outlined
+
+# Today
+tune_rounded
